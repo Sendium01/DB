@@ -3,394 +3,401 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Интерактивный Тренажер MS Access</title>
+    <title>Аркада: Фильтрация данных в СУБД</title>
     <style>
         :root {
-            --primary: #a21c26;
-            --secondary: #1976d2;
-            --success: #2e7d32;
-            --error: #d32f2f;
-            --bg: #f0f2f5;
-            --text: #333;
-            --panel-bg: #ffffff;
+            --bg: #1e1e2f;
+            --panel: #2a2a40;
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --error: #e74c3c;
+            --text: #ecf0f1;
+            --accent: #f1c40f;
         }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; }
-        .container { max-width: 1100px; margin: auto; background: var(--panel-bg); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-        
-        h1 { text-align: center; color: var(--primary); margin-top: 0; }
-        
-        /* Навигация */
-        .nav-modules { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 25px; border-bottom: 2px solid #ddd; padding-bottom: 15px; }
-        .nav-btn { padding: 10px 15px; border: 1px solid #ccc; background: #f9f9f9; cursor: pointer; border-radius: 5px; font-weight: bold; transition: 0.2s; font-size: 0.9em; }
-        .nav-btn:hover { background: #e0e0e0; }
-        .nav-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 5px rgba(162,28,38,0.3); }
-        .nav-btn.completed { background: var(--success); color: white; border-color: var(--success); }
 
-        /* Теория */
-        .theory-box { background: #e3f2fd; padding: 20px; border-left: 6px solid var(--secondary); margin-bottom: 25px; border-radius: 0 8px 8px 0; line-height: 1.6; }
-        .theory-box h3 { margin-top: 0; color: #0d47a1; }
-        .theory-box code { background: #fff; padding: 3px 6px; border-radius: 4px; border: 1px solid #ccc; font-family: 'Courier New', Courier, monospace; color: var(--error); font-weight: bold; }
-        .theory-box ul { margin: 10px 0; padding-left: 20px; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
 
-        /* Таблица данных */
-        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 25px; font-size: 0.9em; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .data-table th, .data-table td { border: 1px solid #ccc; padding: 10px; text-align: left; }
-        .data-table th { background-color: #e0e0e0; font-weight: bold; color: #444; }
+        .game-container {
+            background: var(--panel);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            position: relative;
+        }
 
-        /* Задание */
-        .task-banner { background: #fff3e0; border: 1px solid #ffb74d; padding: 15px; border-radius: 6px; margin-bottom: 15px; font-weight: bold; color: #e65100; }
+        /* Экран старта */
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
 
-        /* Конструктор (QBE) */
-        .query-builder { display: grid; grid-template-columns: 130px 1fr 1fr 1fr; gap: 1px; background: #ccc; border: 1px solid #999; border-radius: 5px; overflow: hidden; margin-bottom: 20px; }
-        .qb-header { background: #f5f5f5; font-weight: bold; padding: 12px; text-align: right; color: #555; display: flex; align-items: center; justify-content: flex-end; font-size: 0.9em; }
-        .qb-cell { background: #fff; padding: 8px; display: flex; align-items: center; justify-content: center; }
-        .qb-cell input, .qb-cell select { width: 95%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-family: monospace; font-size: 1em; transition: border-color 0.2s; }
-        .qb-cell input:focus, .qb-cell select:focus { border-color: var(--secondary); outline: none; }
-        .qb-cell.error-highlight input, .qb-cell.error-highlight select { border-color: var(--error); background-color: #ffebee; }
-        .qb-cell.success-highlight input, .qb-cell.success-highlight select { border-color: var(--success); background-color: #e8f5e9; }
-
-        /* Кнопки */
-        .actions { display: flex; gap: 15px; margin-bottom: 25px; }
-        button.action-btn { padding: 12px 24px; font-size: 1em; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; transition: transform 0.1s, box-shadow 0.2s; display: flex; align-items: center; gap: 8px; }
-        button.action-btn:active { transform: scale(0.98); }
-        .btn-run { background-color: var(--secondary); color: white; box-shadow: 0 4px 6px rgba(25,118,210,0.3); }
-        .btn-run:hover { background-color: #115293; }
-        .btn-next { background-color: var(--success); color: white; display: none; box-shadow: 0 4px 6px rgba(46,125,50,0.3); }
-        .btn-next:hover { background-color: #1b5e20; }
-        .btn-reset { background-color: #757575; color: white; }
-        .btn-reset:hover { background-color: #424242; }
-
-        /* Результаты */
-        .result-area { border: 2px solid #ddd; padding: 20px; border-radius: 8px; display: none; animation: fadeIn 0.3s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        h1 { color: var(--accent); margin-top: 0; }
+        p { line-height: 1.6; font-size: 1.1em; }
         
-        .result-area.success { border-color: var(--success); background-color: #f1f8e9; }
-        .result-area.error { border-color: var(--error); background-color: #ffebee; }
+        .btn-start {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-start:hover { background: #357abd; transform: scale(1.05); }
+
+        /* Игровой экран */
+        #game-screen {
+            display: none;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: var(--accent);
+        }
+
+        .rule-box {
+            background: #1e1e2f;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            margin-bottom: 25px;
+            font-size: 1.3em;
+            font-family: 'Courier New', Courier, monospace;
+            min-height: 30px;
+        }
+
+        .card {
+            background: white;
+            color: #333;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+            transform: scale(1);
+            transition: transform 0.2s;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .card h2 { margin: 0 0 10px 0; color: var(--primary); }
+        .card-data { font-size: 1.2em; margin: 5px 0; }
+        .card-data span { font-weight: bold; color: var(--error); }
+
+        .action-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .btn-pass { background: var(--success); }
+        .btn-pass:hover { background: #27ae60; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4); }
         
-        .result-title { font-size: 1.1em; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
-        .success .result-title { color: var(--success); }
-        .error .result-title { color: var(--error); }
+        .btn-fail { background: var(--error); }
+        .btn-fail:hover { background: #c0392b; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4); }
+
+        /* Таймер */
+        .timer-bar {
+            width: 100%;
+            height: 10px;
+            background: #444;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .timer-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+
+        /* Экран конца игры */
+        #end-screen {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .final-score { font-size: 3em; color: var(--accent); font-weight: bold; }
+
+        /* Анимации ответов */
+        .flash-correct { animation: flashGreen 0.5s; }
+        .flash-wrong { animation: flashRed 0.5s; }
         
-        .error-details { margin-top: 10px; padding-left: 20px; color: #b71c1c; font-size: 0.95em; }
-        .error-details li { margin-bottom: 5px; }
-        
-        .result-table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
-        .result-table th, .result-table td { border: 1px solid #aaa; padding: 8px; }
-        .result-table th { background: #f0f0f0; }
+        @keyframes flashGreen { 0% { background: var(--success); } 100% { background: var(--panel); } }
+        @keyframes flashRed { 0% { background: var(--error); } 100% { background: var(--panel); } }
+
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>🎓 Тренажер: Конструктор запросов Access</h1>
+<div class="game-container">
     
-    <div class="nav-modules" id="nav-modules">
-        <!-- Заполняется JS -->
+    <!-- Экран 1: Старт -->
+    <div id="start-screen">
+        <h1>🎮 Аркада: Фильтр данных</h1>
+        <p>Вы — администратор библиотеки. Ваша задача — отбирать книги для новой выставки.</p>
+        <p>Сверху будет появляться <b>Условие фильтра</b>. В центре — <b>Карточка книги</b>.</p>
+        <p>Если книга подходит под условие — жмите <span style="color:var(--success); font-weight:bold;">ПРОПУСТИТЬ</span>.<br>
+           Если не подходит — <span style="color:var(--error); font-weight:bold;">ОТКЛОНИТЬ</span>.</p>
+        <p><i>У вас есть всего 5 секунд на каждую карточку!</i></p>
+        <button class="btn-start" onclick="startGame()">Начать игру</button>
     </div>
 
-    <div class="theory-box" id="theory-content">
-        <!-- Заполняется JS -->
-    </div>
-
-    <h3>📊 Исходная таблица данных (База "Библиотека")</h3>
-    <table class="data-table" id="source-table">
-        <thead>
-            <tr><th>ID</th><th>Название</th><th>Автор</th><th>Жанр</th><th>Год</th><th>Цена</th></tr>
-        </thead>
-        <tbody></tbody>
-    </table>
-
-    <h3>🛠️ Бланк запроса (QBE)</h3>
-    <div class="task-banner" id="task-text"></div>
-    
-    <div class="query-builder">
-        <div class="qb-header">Поле:</div>
-        <div class="qb-cell">Название</div>
-        <div class="qb-cell">Цена</div>
-        <div class="qb-cell">Автор / Жанр</div>
-
-        <div class="qb-header">Сортировка:</div>
-        <div class="qb-cell" id="cell-sort">
-            <select id="sort-select">
-                <option value="">(не выбрана)</option>
-                <option value="asc">По возрастанию (А-Я / 0-9)</option>
-                <option value="desc">По убыванию (Я-А / 9-0)</option>
-            </select>
+    <!-- Экран 2: Игра -->
+    <div id="game-screen">
+        <div class="stats">
+            <div>Счет: <span id="score">0</span></div>
+            <div>Жизни: <span id="lives">❤️❤️❤️</span></div>
         </div>
-        <div class="qb-cell"></div>
-        <div class="qb-cell"></div>
 
-        <div class="qb-header">Условие отбора:</div>
-        <div class="qb-cell"></div>
-        <div class="qb-cell" id="cell-price">
-            <input type="text" id="cond-price" placeholder="напр. > 2500">
+        <div class="timer-bar">
+            <div class="timer-fill" id="timer-fill"></div>
         </div>
-        <div class="qb-cell" id="cell-author">
-            <input type="text" id="cond-author" placeholder='напр. "Толстой"'>
+
+        <div class="rule-box" id="rule-display">Условие фильтра</div>
+
+        <div class="card" id="book-card">
+            <h2 id="card-title">Название</h2>
+            <div class="card-data">Автор: <span id="card-author">Автор</span></div>
+            <div class="card-data">Жанр: <span id="card-genre">Жанр</span></div>
+            <div class="card-data">Год: <span id="card-year">Год</span></div>
+            <div class="card-data">Цена: <span id="card-price">Цена</span> KZT</div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn-action btn-pass" onclick="makeDecision(true)">✔ Пропустить</button>
+            <button class="btn-action btn-fail" onclick="makeDecision(false)">✖ Отклонить</button>
         </div>
     </div>
 
-    <div class="actions">
-        <button class="action-btn btn-run" onclick="runQuery()">▶ Выполнить запрос</button>
-        <button class="action-btn btn-reset" onclick="resetGame()">↺ Очистить поля</button>
-        <button class="action-btn btn-next" id="btn-next" onclick="nextModule()">Следующая тема ➔</button>
+    <!-- Экран 3: Конец игры -->
+    <div id="end-screen">
+        <h1>Игра Окончена!</h1>
+        <p>Ваш итоговый счет:</p>
+        <div class="final-score" id="final-score">0</div>
+        <p>Вы отлично разбираетесь в условиях отбора!</p>
+        <button class="btn-start" onclick="location.reload()">Играть снова</button>
     </div>
 
-    <div class="result-area" id="result-area">
-        <div class="result-title" id="result-title"></div>
-        <div id="result-content"></div>
-        <div class="error-details" id="error-details"></div>
-    </div>
 </div>
 
 <script>
-    // === БАЗА ДАННЫХ ===
+    // === БАЗА ДАННЫХ КНИГ ===
     const books = [
-        { id: 1, title: "Война и мир", author: "Толстой", genre: "Роман", year: 1869, price: 3500 },
-        { id: 2, title: "Анна Каренина", author: "Толстой", genre: "Роман", year: 1877, price: 2800 },
-        { id: 3, title: "Мастер и Маргарита", author: "Булгаков", genre: "Роман", year: 1967, price: 3200 },
-        { id: 4, title: "Преступление и наказание", author: "Достоевский", genre: "Роман", year: 1866, price: 2500 },
-        { id: 5, title: "Детство", author: "Толстой", genre: "Повесть", year: 1852, price: 1500 },
-        { id: 6, title: "Евгений Онегин", author: "Пушкин", genre: "Роман в стихах", year: 1833, price: 2000 },
-        { id: 7, title: "Собачье сердце", author: "Булгаков", genre: "Повесть", year: 1925, price: 1800 },
-        { id: 8, title: "Воскресение", author: "Толстой", genre: "Роман", year: 1899, price: 3100 }
+        { title: "Война и мир", author: "Толстой", genre: "Роман", year: 1869, price: 3500 },
+        { title: "Анна Каренина", author: "Толстой", genre: "Роман", year: 1877, price: 2800 },
+        { title: "Мастер и Маргарита", author: "Булгаков", genre: "Роман", year: 1967, price: 3200 },
+        { title: "Преступление и наказание", author: "Достоевский", genre: "Роман", year: 1866, price: 2500 },
+        { title: "Детство", author: "Толстой", genre: "Повесть", year: 1852, price: 1500 },
+        { title: "Евгений Онегин", author: "Пушкин", genre: "Роман в стихах", year: 1833, price: 2000 },
+        { title: "Собачье сердце", author: "Булгаков", genre: "Повесть", year: 1925, price: 1800 },
+        { title: "Воскресение", author: "Толстой", genre: "Роман", year: 1899, price: 3100 },
+        { title: "Герой нашего времени", author: "Лермонтов", genre: "Роман", year: 1840, price: 2200 },
+        { title: "Мертвые души", author: "Гоголь", genre: "Поэма", year: 1842, price: 2600 }
     ];
 
-    // === МОДУЛИ КУРСА ===
-    const modules = [
-        {
-            title: "1. Фильтр по тексту",
-            theory: `<h3>Теория: Текстовые условия и кавычки</h3>
-            <p>В MS Access, когда вы ищете текст (например, имя автора), вы должны заключить его в <b>двойные кавычки</b>. Это говорит программе: "ищи именно это слово".</p>
-            <ul>
-                <li>❌ Неправильно: <code>Толстой</code></li>
-                <li>✅ Правильно: <code>"Толстой"</code></li>
-            </ul>
-            <p>Поле "Цена" пока оставляем пустым. Сортировка: "(не выбрана)".</p>`,
-            task: "Задание: Найдите абсолютно все книги автора Толстой. Введите условие в соответствующее поле.",
-            validate: (author, price, sort) => {
-                let errors = [];
-                if (sort !== '') errors.push("Уберите сортировку. В задании не просили сортировать.");
-                if (price !== '') errors.push("Поле 'Цена' должно быть пустым. Мы ищем все книги, независимо от цены.");
-                if (author !== '"Толстой"') {
-                    if (author === 'Толстой') errors.push("Вы забыли двойные кавычки вокруг слова Толстой.");
-                    else errors.push("В поле Автор нужно написать: \"Толстой\"");
-                }
-                return { valid: errors.length === 0, errors, errorFields: errors.length ? ['sort','price','author'] : [] };
-            },
-            getResult: () => books.filter(b => b.author === "Толстой")
-        },
-        {
-            title: "2. Числовые условия",
-            theory: `<h3>Теория: Работа с числами</h3>
-            <p>С числами всё проще — <b>кавычки не нужны</b>. Чтобы найти книги дороже определенной суммы, используется знак "больше" (<code>></code>).</p>
-            <p>Знаки сравнения: <code>></code> (больше), <code><</code> (меньше), <code>=</code> (равно).</p>
-            <p>Пример: Чтобы найти книги дороже 3000, пишем <code>> 3000</code> (пробел не важен).</p>`,
-            task: "Задание: Найдите все книги, цена которых строго больше 3000 KZT.",
-            validate: (author, price, sort) => {
-                let errors = [];
-                const cleanPrice = price.replace(/\s/g, '');
-                if (sort !== '') errors.push("Уберите сортировку.");
-                if (author !== '') errors.push("Поле 'Автор' должно быть пустым.");
-                if (cleanPrice !== '>3000') {
-                    if(price.includes('3000') && !price.includes('>')) errors.push("Вы указали 3000, но не поставили знак 'больше' (>).");
-                    else if (price.includes('"')) errors.push("Числа пишутся БЕЗ кавычек.");
-                    else errors.push("В поле 'Цена' должно быть введено: > 3000");
-                }
-                return { valid: errors.length === 0, errors, errorFields: errors.length ? ['sort','author','price'] : [] };
-            },
-            getResult: () => books.filter(b => b.price > 3000)
-        },
-        {
-            title: "3. Сортировка",
-            theory: `<h3>Теория: Упорядочивание данных</h3>
-            <p><b>Сортировка</b> не удаляет строки, а выстраивает их по порядку.</p>
-            <ul>
-                <li><b>По возрастанию:</b> от А до Я (для текста), от меньшего к большему (для чисел).</li>
-                <li><b>По убыванию:</b> от Я до А, от большего к меньшему (самые дорогие книги будут сверху).</li>
-            </ul>`,
-            task: "Задание: Выведите все книги, но отсортируйте их так, чтобы самые дорогие находились в самом верху (по убыванию цены).",
-            validate: (author, price, sort) => {
-                let errors = [];
-                if (author !== '') errors.push("Поле 'Автор' должно быть пустым. Мы выводим всё.");
-                if (price !== '') errors.push("Поле 'Условие отбора' для цены должно быть пустым. Мы просто сортируем.");
-                if (sort !== 'desc') errors.push("Выберите в поле 'Сортировка' значение 'По убыванию'.");
-                return { valid: errors.length === 0, errors, errorFields: errors.length ? ['author','price','sort'] : [] };
-            },
-            getResult: () => [...books].sort((a, b) => b.price - a.price)
-        },
-        {
-            title: "4. Логика И (AND)",
-            theory: `<h3>Теория: Сложные условия</h3>
-            <p>Если вы заполнили два условия в одной строке (например, Автор и Цена), Access использует логическое <b>И (AND)</b>. Это значит, что найденная книга должна подходить под <u>оба</u> параметра одновременно.</p>
-            <p>Алгоритм: Ищем книги Толстого <b>И</b> при этом они должны быть дороже 3000.</p>`,
-            task: "Задание: Найдите книги Толстого, цена которых больше 3000 KZT. (Заполните и Автора, и Цену).",
-            validate: (author, price, sort) => {
-                let errors = [];
-                const cleanPrice = price.replace(/\s/g, '');
-                if (sort !== '') errors.push("Уберите сортировку.");
-                if (author !== '"Толстой"') errors.push("В поле 'Автор' должно быть: \"Толстой\" (с кавычками).");
-                if (cleanPrice !== '>3000') errors.push("В поле 'Цена' должно быть: > 3000");
-                return { valid: errors.length === 0, errors, errorFields: errors.length ? ['sort','author','price'] : [] };
-            },
-            getResult: () => books.filter(b => b.author === "Толстой" && b.price > 3000)
-        },
-        {
-            title: "5. Диапазон (Between)",
-            theory: `<h3>Теория: Поиск в диапазоне</h3>
-            <p>Чтобы не писать два условия (<code>>= 2000 И <= 3000</code>), в Access есть оператор <b>Between</b> (Между).</p>
-            <p>Синтаксис: <code>Between 2000 And 3000</code></p>
-            <p>Этот запрос найдет все числа от 2000 до 3000 включительно.</p>`,
-            task: "Задание: Найдите книги, цена которых находится в диапазоне от 2000 до 3000 KZT. Используйте оператор Between.",
-            validate: (author, price, sort) => {
-                let errors = [];
-                const cleanPrice = price.toLowerCase().replace(/\s+/g, ''); // удаляем все пробелы и приводим к нижнему регистру
-                if (sort !== '') errors.push("Уберите сортировку.");
-                if (author !== '') errors.push("Поле 'Автор' оставьте пустым.");
-                if (cleanPrice !== 'between2000and3000') {
-                    errors.push("Введите в поле 'Цена' фразу: Between 2000 And 3000");
-                }
-                return { valid: errors.length === 0, errors, errorFields: errors.length ? ['sort','author','price'] : [] };
-            },
-            getResult: () => books.filter(b => b.price >= 2000 && b.price <= 3000)
-        },
-        {
-            title: "6. Продвинутый",
-            theory: `<h3>Теория: Всё вместе</h3>
-            <p>Теперь вы знаете всё, чтобы сделать сложный запрос. Вы можете комбинировать фильтр по тексту, фильтр по числам и сортировку в одном бланке.</p>`,
-            task: "Задание: Найдите книги Толстого, цена которых меньше 3000. Результат отсортируйте по возрастанию цены (от дешевых к дорогим).",
-            validate: (author, price, sort) => {
-                let errors = [];
-                const cleanPrice = price.replace(/\s/g, '');
-                if (author !== '"Толстой"') errors.push("В поле 'Автор' введите \"Толстой\" (с кавычками).");
-                if (cleanPrice !== '<3000') errors.push("В поле 'Цена' введите: < 3000");
-                if (sort !== 'asc') errors.push("Выберите сортировку 'По возрастанию'.");
-                return { valid: errors.length === 0, errors, errorFields: errors.length ? ['author','price','sort'] : [] };
-            },
-            getResult: () => books.filter(b => b.author === "Толстой" && b.price < 3000).sort((a,b) => a.price - b.price)
+    // === УСЛОВИЯ (ПРАВИЛА) ===
+    // Каждое правило имеет функцию проверки (check), которая возвращает true (подходит) или false (не подходит)
+    const rules = [
+        { text: 'Автор = "Толстой"', check: (b) => b.author === "Толстой" },
+        { text: 'Цена > 3000', check: (b) => b.price > 3000 },
+        { text: 'Цена < 2000', check: (b) => b.price < 2000 },
+        { text: 'Жанр = "Роман"', check: (b) => b.genre === "Роман" },
+        { text: 'Год < 1900', check: (b) => b.year < 1900 },
+        { text: 'Автор <> "Пушкин"', check: (b) => b.author !== "Пушкин" },
+        { text: 'Between 2000 And 3000', check: (b) => b.price >= 2000 && b.price <= 3000 },
+        { text: 'Автор = "Булгаков" И Цена > 3000', check: (b) => b.author === "Булгаков" && b.price > 3000 },
+        { text: 'Автор = "Толстой" ИЛИ Автор = "Гоголь"', check: (b) => b.author === "Толстой" || b.author === "Гоголь" }
+    ];
+
+    // === ПЕРЕМЕННЫЕ ИГРЫ ===
+    let score = 0;
+    let lives = 3;
+    let currentBook = null;
+    let currentRule = null;
+    let timer = null;
+    let timeLeft = 0;
+    const MAX_TIME = 5000; // 5 секунд
+    const TICK_RATE = 50;
+
+    // === ЗВУКИ (Синтезированные через Web Audio API, чтобы не грузить файлы) ===
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioContext();
+    
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        if (type === 'correct') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        } else if (type === 'wrong') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
         }
-    ];
-
-    let currentModule = 0;
-    let completedModules = new Set();
-
-    // === ИНИЦИАЛИЗАЦИЯ ===
-    function init() {
-        renderSourceTable();
-        loadModule(0);
     }
 
-    function renderSourceTable() {
-        const tbody = document.querySelector('#source-table tbody');
-        tbody.innerHTML = books.map(b => `<tr><td>${b.id}</td><td>${b.title}</td><td>${b.author}</td><td>${b.genre}</td><td>${b.year}</td><td>${b.price}</td></tr>`).join('');
+    // === ЛОГИКА ИГРЫ ===
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'block';
+        updateUI();
+        nextRound();
     }
 
-    function renderNav() {
-        const nav = document.getElementById('nav-modules');
-        nav.innerHTML = modules.map((m, i) => {
-            let classes = "nav-btn";
-            if (i === currentModule) classes += " active";
-            else if (completedModules.has(i)) classes += " completed";
-            return `<button class="${classes}" onclick="loadModule(${i})">${m.title}</button>`;
-        }).join('');
-    }
-
-    function loadModule(index) {
-        currentModule = index;
-        renderNav();
+    function nextRound() {
+        clearInterval(timer);
         
-        document.getElementById('theory-content').innerHTML = modules[index].theory;
-        document.getElementById('task-text').innerHTML = "📝 " + modules[index].task;
-        
-        resetGame();
+        // Выбираем случайную книгу и правило
+        currentBook = books[Math.floor(Math.random() * books.length)];
+        currentRule = rules[Math.floor(Math.random() * rules.length)];
+
+        // Проверяем, подходит ли книга под правило (сохраняем правильный ответ)
+        const isMatch = currentRule.check(currentBook);
+
+        // Обновляем интерфейс
+        document.getElementById('rule-display').innerText = "Условие: " + currentRule.text;
+        document.getElementById('card-title').innerText = currentBook.title;
+        document.getElementById('card-author').innerText = currentBook.author;
+        document.getElementById('card-genre').innerText = currentBook.genre;
+        document.getElementById('card-year').innerText = currentBook.year;
+        document.getElementById('card-price').innerText = currentBook.price;
+
+        // Сохраняем правильный ответ в data-атрибут кнопки (для удобства)
+        document.getElementById('book-card').dataset.isMatch = isMatch;
+
+        // Сброс таймера
+        timeLeft = MAX_TIME;
+        document.getElementById('timer-fill').style.width = '100%';
+        document.getElementById('timer-fill').style.backgroundColor = 'var(--accent)';
+
+        timer = setInterval(() => {
+            timeLeft -= TICK_RATE;
+            const percentage = (timeLeft / MAX_TIME) * 100;
+            document.getElementById('timer-fill').style.width = percentage + '%';
+            
+            // Меняем цвет на красный в конце
+            if (percentage < 30) {
+                document.getElementById('timer-fill').style.backgroundColor = 'var(--error)';
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                handleTimeout();
+            }
+        }, TICK_RATE);
     }
 
-    function nextModule() {
-        completedModules.add(currentModule);
-        if (currentModule < modules.length - 1) {
-            loadModule(currentModule + 1);
+    function makeDecision(userSaysPass) {
+        clearInterval(timer);
+        const isMatch = document.getElementById('book-card').dataset.isMatch === "true";
+        const gameContainer = document.querySelector('.game-container');
+
+        // Логика проверки
+        // Если пользователь нажал "Пропустить" (true) и книга подходит (isMatch == true) -> Верно
+        // ИЛИ Если пользователь нажал "Отклонить" (false) и книга не подходит (isMatch == false) -> Верно
+        if (userSaysPass === isMatch) {
+            // Правильно
+            score += 10;
+            playSound('correct');
+            gameContainer.classList.add('flash-correct');
+            setTimeout(() => gameContainer.classList.remove('flash-correct'), 500);
         } else {
-            alert("🎉 Поздравляем! Вы полностью освоили конструктор запросов MS Access!");
-            renderNav(); // обновить последнюю кнопку
+            // Неправильно
+            lives--;
+            playSound('wrong');
+            gameContainer.classList.add('flash-wrong');
+            setTimeout(() => gameContainer.classList.remove('flash-wrong'), 500);
+        }
+
+        updateUI();
+
+        if (lives <= 0) {
+            gameOver();
+        } else {
+            // Небольшая задержка перед следующей карточкой
+            setTimeout(nextRound, 600); 
         }
     }
 
-    function resetGame() {
-        document.getElementById('cond-author').value = '';
-        document.getElementById('cond-price').value = '';
-        document.getElementById('sort-select').value = '';
+    function handleTimeout() {
+        // Если время вышло — это ошибка
+        lives--;
+        playSound('wrong');
+        updateUI();
         
-        document.querySelectorAll('.qb-cell').forEach(el => el.classList.remove('error-highlight', 'success-highlight'));
-        document.getElementById('result-area').style.display = 'none';
-        document.getElementById('btn-next').style.display = 'none';
-    }
-
-    // === ГЛАВНАЯ ЛОГИКА ПРОВЕРКИ ===
-    function runQuery() {
-        const authorVal = document.getElementById('cond-author').value.trim();
-        const priceVal = document.getElementById('cond-price').value.trim();
-        const sortVal = document.getElementById('sort-select').value;
-        
-        const resultArea = document.getElementById('result-area');
-        const resultTitle = document.getElementById('result-title');
-        const resultContent = document.getElementById('result-content');
-        const errorDetails = document.getElementById('error-details');
-        const btnNext = document.getElementById('btn-next');
-
-        // Сброс подсветки
-        document.querySelectorAll('.qb-cell').forEach(el => el.classList.remove('error-highlight', 'success-highlight'));
-        
-        resultArea.style.display = 'block';
-        resultArea.className = 'result-area';
-        errorDetails.innerHTML = '';
-        resultContent.innerHTML = '';
-
-        // 1. Валидация (проверка логики)
-        const validation = modules[currentModule].validate(authorVal, priceVal, sortVal);
-
-        if (!validation.valid) {
-            resultArea.classList.add('error');
-            resultTitle.innerHTML = "❌ Ошибка в запросе";
-            
-            // Подсветка проблемных полей
-            if(validation.errorFields.includes('sort')) document.getElementById('cell-sort').classList.add('error-highlight');
-            if(validation.errorFields.includes('price')) document.getElementById('cell-price').classList.add('error-highlight');
-            if(validation.errorFields.includes('author')) document.getElementById('cell-author').classList.add('error-highlight');
-
-            // Вывод конкретных ошибок
-            let htmlErrors = '<ul>';
-            validation.errors.forEach(err => {
-                htmlErrors += `<li>${err}</li>`;
-            });
-            htmlErrors += '</ul>';
-            errorDetails.innerHTML = `<b>Что нужно исправить:</b> ${htmlErrors}`;
-            
-            btnNext.style.display = 'none';
-            return;
+        if (lives <= 0) {
+            gameOver();
+        } else {
+            setTimeout(nextRound, 500);
         }
-
-        // 2. Если всё верно — вывод результата
-        resultArea.classList.add('success');
-        resultTitle.innerHTML = "✅ Запрос выполнен успешно!";
-        
-        document.getElementById('cell-sort').classList.add('success-highlight');
-        if(priceVal) document.getElementById('cell-price').classList.add('success-highlight');
-        if(authorVal) document.getElementById('cell-author').classList.add('success-highlight');
-
-        const results = modules[currentModule].getResult();
-
-        let tableHtml = '<table class="result-table"><tr><th>Название</th><th>Автор</th><th>Жанр</th><th>Год</th><th>Цена</th></tr>';
-        results.forEach(b => {
-            tableHtml += `<tr><td>${b.title}</td><td>${b.author}</td><td>${b.genre}</td><td>${b.year}</td><td>${b.price}</td></tr>`;
-        });
-        tableHtml += '</table>';
-        
-        resultContent.innerHTML = `<p>Найдено записей: <b>${results.length}</b></p>` + tableHtml;
-        btnNext.style.display = 'inline-flex';
     }
 
-    init();
+    function updateUI() {
+        document.getElementById('score').innerText = score;
+        let hearts = '';
+        for (let i = 0; i < lives; i++) hearts += '❤️';
+        for (let i = lives; i < 3; i++) hearts += '🖤';
+        document.getElementById('lives').innerText = hearts;
+    }
+
+    function gameOver() {
+        document.getElementById('game-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'flex';
+        document.getElementById('final-score').innerText = score;
+    }
+
 </script>
-
 </body>
 </html>
