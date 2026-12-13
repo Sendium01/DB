@@ -3,401 +3,243 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Аркада: Фильтрация данных в СУБД</title>
+    <title>Симулятор: Схема данных и Связи (1:∞)</title>
     <style>
         :root {
-            --bg: #1e1e2f;
-            --panel: #2a2a40;
-            --primary: #4a90e2;
-            --success: #2ecc71;
-            --error: #e74c3c;
-            --text: #ecf0f1;
-            --accent: #f1c40f;
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --warning: #e67e22;
+            --bg: #ecf0f1;
+            --table-bg: #fff;
+            --border: #bdc3c7;
         }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        .game-container {
-            background: var(--panel);
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
-            width: 90%;
-            max-width: 600px;
-            text-align: center;
-            position: relative;
-        }
-
-        /* Экран старта */
-        #start-screen {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        h1 { color: var(--accent); margin-top: 0; }
-        p { line-height: 1.6; font-size: 1.1em; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--primary); margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; }
         
-        .btn-start {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            font-size: 1.2em;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.3s;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-        .btn-start:hover { background: #357abd; transform: scale(1.05); }
+        h1 { text-align: center; color: var(--primary); }
+        .instruction { text-align: center; font-size: 1.1em; margin-bottom: 20px; background: #d6eaf8; padding: 15px; border-radius: 8px; border-left: 5px solid var(--accent); }
 
-        /* Игровой экран */
-        #game-screen {
-            display: none;
-        }
-
-        .stats {
-            display: flex;
-            justify-content: space-between;
-            font-size: 1.2em;
-            font-weight: bold;
-            margin-bottom: 20px;
-            color: var(--accent);
-        }
-
-        .rule-box {
-            background: #1e1e2f;
-            padding: 15px;
-            border-radius: 8px;
-            border: 2px solid var(--primary);
-            margin-bottom: 25px;
-            font-size: 1.3em;
-            font-family: 'Courier New', Courier, monospace;
-            min-height: 30px;
-        }
-
-        .card {
-            background: white;
-            color: #333;
-            padding: 25px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
-            transform: scale(1);
-            transition: transform 0.2s;
-            animation: slideIn 0.4s ease-out;
-        }
-
-        @keyframes slideIn {
-            from { transform: translateY(-30px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-
-        .card h2 { margin: 0 0 10px 0; color: var(--primary); }
-        .card-data { font-size: 1.2em; margin: 5px 0; }
-        .card-data span { font-weight: bold; color: var(--error); }
-
-        .action-buttons {
-            display: flex;
-            gap: 20px;
-            justify-content: center;
-        }
-
-        .btn-action {
-            flex: 1;
-            padding: 20px;
-            border: none;
-            border-radius: 10px;
-            font-size: 1.2em;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-            color: white;
-            text-transform: uppercase;
-        }
-
-        .btn-pass { background: var(--success); }
-        .btn-pass:hover { background: #27ae60; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4); }
+        .game-board { display: flex; gap: 20px; justify-content: center; align-items: flex-start; }
         
-        .btn-fail { background: var(--error); }
-        .btn-fail:hover { background: #c0392b; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4); }
-
-        /* Таймер */
-        .timer-bar {
-            width: 100%;
-            height: 10px;
-            background: #444;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            overflow: hidden;
-        }
-        .timer-fill {
-            height: 100%;
-            background: var(--accent);
-            width: 100%;
-            transition: width 0.1s linear;
-        }
-
-        /* Экран конца игры */
-        #end-screen {
-            display: none;
-            flex-direction: column;
-            gap: 20px;
-        }
-        .final-score { font-size: 3em; color: var(--accent); font-weight: bold; }
-
-        /* Анимации ответов */
-        .flash-correct { animation: flashGreen 0.5s; }
-        .flash-wrong { animation: flashRed 0.5s; }
+        /* Стили таблиц БД */
+        .db-table { background: var(--table-bg); border: 2px solid var(--primary); border-radius: 5px; width: 300px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); overflow: hidden; }
+        .db-header { background: var(--accent); color: white; padding: 10px; font-weight: bold; text-align: center; font-size: 1.1em; }
+        .db-header.contacts { background: #8e44ad; }
+        .db-header.books { background: #2980b9; }
+        .db-header.records { background: #d35400; }
         
-        @keyframes flashGreen { 0% { background: var(--success); } 100% { background: var(--panel); } }
-        @keyframes flashRed { 0% { background: var(--error); } 100% { background: var(--panel); } }
+        .db-columns { display: flex; background: #eee; border-bottom: 1px solid var(--border); font-size: 0.8em; font-weight: bold; text-align: center; }
+        .db-columns div { flex: 1; padding: 5px; border-right: 1px solid var(--border); }
+        .db-columns div:last-child { border-right: none; }
 
+        .db-rows { max-height: 250px; overflow-y: auto; }
+        .db-row { display: flex; border-bottom: 1px solid #eee; font-size: 0.85em; text-align: center; }
+        .db-row div { flex: 1; padding: 8px 5px; border-right: 1px solid #eee; word-break: break-all; }
+        .db-row div:last-child { border-right: none; }
+        
+        /* Подсветка ключей */
+        .key-icon { color: var(--warning); font-size: 0.8em; margin-right: 2px; }
+
+        /* Панель управления */
+        .controls { background: white; padding: 20px; border-radius: 10px; margin-top: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; gap: 20px; flex-wrap: wrap; }
+        .select-group { flex: 1; min-width: 200px; }
+        .select-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .select-group select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 5px; font-size: 1em; }
+        
+        .btn-issue { background: var(--success); color: white; border: none; padding: 15px 30px; font-size: 1.1em; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; align-self: flex-end; }
+        .btn-issue:hover { background: #219150; transform: scale(1.02); }
+        .btn-issue:disabled { background: #95a5a6; cursor: not-allowed; }
+
+        /* Анимация появления новой записи */
+        .new-record { animation: highlight 1.5s ease-out; }
+        @keyframes highlight { 0% { background-color: #f1c40f; } 100% { background-color: transparent; } }
+
+        .explanation { margin-top: 20px; padding: 15px; background: #fff3cd; border-left: 5px solid #ffc107; border-radius: 5px; display: none; }
+        .explanation h3 { margin-top: 0; color: #856404; }
     </style>
 </head>
 <body>
 
-<div class="game-container">
-    
-    <!-- Экран 1: Старт -->
-    <div id="start-screen">
-        <h1>🎮 Аркада: Фильтр данных</h1>
-        <p>Вы — администратор библиотеки. Ваша задача — отбирать книги для новой выставки.</p>
-        <p>Сверху будет появляться <b>Условие фильтра</b>. В центре — <b>Карточка книги</b>.</p>
-        <p>Если книга подходит под условие — жмите <span style="color:var(--success); font-weight:bold;">ПРОПУСТИТЬ</span>.<br>
-           Если не подходит — <span style="color:var(--error); font-weight:bold;">ОТКЛОНИТЬ</span>.</p>
-        <p><i>У вас есть всего 5 секунд на каждую карточку!</i></p>
-        <button class="btn-start" onclick="startGame()">Начать игру</button>
+<div class="container">
+    <h1>📚 Симулятор Библиотекаря: Связь 1:∞</h1>
+    <div class="instruction">
+        Вы — библиотекарь. Выдайте книгу читателю, выбрав их из выпадающих списков ниже. Понаблюдайте, как программа (СУБД) автоматически связывает данные в разных таблицах!
     </div>
 
-    <!-- Экран 2: Игра -->
-    <div id="game-screen">
-        <div class="stats">
-            <div>Счет: <span id="score">0</span></div>
-            <div>Жизни: <span id="lives">❤️❤️❤️</span></div>
+    <div class="game-board">
+        <!-- Таблица 1: Контакты -->
+        <div class="db-table">
+            <div class="db-header contacts">1. Контакты (Читатели)</div>
+            <div class="db-columns">
+                <div><span class="key-icon">🔑</span>Код</div>
+                <div>Фамилия</div>
+                <div>Организация</div>
+            </div>
+            <div class="db-rows" id="tbl-contacts">
+                <!-- Заполняется JS -->
+            </div>
         </div>
 
-        <div class="timer-bar">
-            <div class="timer-fill" id="timer-fill"></div>
+        <!-- Таблица 2: Записи (Журнал) -->
+        <div class="db-table">
+            <div class="db-header records">3. Записи (Журнал выдачи)</div>
+            <div class="db-columns">
+                <div><span class="key-icon">🔑</span>Код</div>
+                <div>Код книги</div>
+                <div>Код контакта</div>
+            </div>
+            <div class="db-rows" id="tbl-records">
+                <!-- Заполняется JS -->
+            </div>
         </div>
 
-        <div class="rule-box" id="rule-display">Условие фильтра</div>
-
-        <div class="card" id="book-card">
-            <h2 id="card-title">Название</h2>
-            <div class="card-data">Автор: <span id="card-author">Автор</span></div>
-            <div class="card-data">Жанр: <span id="card-genre">Жанр</span></div>
-            <div class="card-data">Год: <span id="card-year">Год</span></div>
-            <div class="card-data">Цена: <span id="card-price">Цена</span> KZT</div>
-        </div>
-
-        <div class="action-buttons">
-            <button class="btn-action btn-pass" onclick="makeDecision(true)">✔ Пропустить</button>
-            <button class="btn-action btn-fail" onclick="makeDecision(false)">✖ Отклонить</button>
+        <!-- Таблица 3: Книги -->
+        <div class="db-table">
+            <div class="db-header books">2. Книги (Фонд)</div>
+            <div class="db-columns">
+                <div><span class="key-icon">🔑</span>Код</div>
+                <div>Название</div>
+                <div>Автор</div>
+            </div>
+            <div class="db-rows" id="tbl-books">
+                <!-- Заполняется JS -->
+            </div>
         </div>
     </div>
 
-    <!-- Экран 3: Конец игры -->
-    <div id="end-screen">
-        <h1>Игра Окончена!</h1>
-        <p>Ваш итоговый счет:</p>
-        <div class="final-score" id="final-score">0</div>
-        <p>Вы отлично разбираетесь в условиях отбора!</p>
-        <button class="btn-start" onclick="location.reload()">Играть снова</button>
+    <!-- Панель управления -->
+    <div class="controls">
+        <div class="select-group">
+            <label>👤 Кто берет книгу?</label>
+            <select id="select-contact">
+                <option value="" disabled selected>Выберите читателя...</option>
+            </select>
+        </div>
+        <div class="select-group">
+            <label>📖 Какую книгу берет?</label>
+            <select id="select-book">
+                <option value="" disabled selected>Выберите книгу...</option>
+            </select>
+        </div>
+        <button class="btn-issue" onclick="issueBook()">Записать выдачу</button>
     </div>
 
+    <!-- Объяснение -->
+    <div class="explanation" id="explanation">
+        <h3>💡 Что сейчас произошло?</h3>
+        <p>Вы выбрали <b id="exp-contact-name"></b> и <b id="exp-book-name"></b>.</p>
+        <p>Обратите внимание на таблицу <b>«Записи»</b>. Программа не стала копировать сюда всю информацию о книге и человеке. Она записала только их <b>уникальные коды (ID)</b>!</p>
+        <p>Теперь, если мы захотим узнать, кто взял «Войну и мир», СУБД просто посмотрит в таблицу «Записи», найдет там код этой книги (например, 1), и увидит, какие коды контактов с ней связаны. Это называется связь <b>Один ко многим (1:∞)</b> — одна книга может быть выдана много раз.</p>
+    </div>
 </div>
 
 <script>
-    // === БАЗА ДАННЫХ КНИГ ===
+    // === ИСХОДНЫЕ ДАННЫЕ ===
+    const contacts = [
+        { id: 1, name: "Иванов", org: "Школа №1" },
+        { id: 2, name: "Петрова", org: "Студент" },
+        { id: 3, name: "Сидоров", org: "ООО Вектор" }
+    ];
+
     const books = [
-        { title: "Война и мир", author: "Толстой", genre: "Роман", year: 1869, price: 3500 },
-        { title: "Анна Каренина", author: "Толстой", genre: "Роман", year: 1877, price: 2800 },
-        { title: "Мастер и Маргарита", author: "Булгаков", genre: "Роман", year: 1967, price: 3200 },
-        { title: "Преступление и наказание", author: "Достоевский", genre: "Роман", year: 1866, price: 2500 },
-        { title: "Детство", author: "Толстой", genre: "Повесть", year: 1852, price: 1500 },
-        { title: "Евгений Онегин", author: "Пушкин", genre: "Роман в стихах", year: 1833, price: 2000 },
-        { title: "Собачье сердце", author: "Булгаков", genre: "Повесть", year: 1925, price: 1800 },
-        { title: "Воскресение", author: "Толстой", genre: "Роман", year: 1899, price: 3100 },
-        { title: "Герой нашего времени", author: "Лермонтов", genre: "Роман", year: 1840, price: 2200 },
-        { title: "Мертвые души", author: "Гоголь", genre: "Поэма", year: 1842, price: 2600 }
+        { id: 1, title: "Война и мир", author: "Толстой" },
+        { id: 2, title: "Мастер и Маргарита", author: "Булгаков" },
+        { id: 3, title: "Евгений Онегин", author: "Пушкин" }
     ];
 
-    // === УСЛОВИЯ (ПРАВИЛА) ===
-    // Каждое правило имеет функцию проверки (check), которая возвращает true (подходит) или false (не подходит)
-    const rules = [
-        { text: 'Автор = "Толстой"', check: (b) => b.author === "Толстой" },
-        { text: 'Цена > 3000', check: (b) => b.price > 3000 },
-        { text: 'Цена < 2000', check: (b) => b.price < 2000 },
-        { text: 'Жанр = "Роман"', check: (b) => b.genre === "Роман" },
-        { text: 'Год < 1900', check: (b) => b.year < 1900 },
-        { text: 'Автор <> "Пушкин"', check: (b) => b.author !== "Пушкин" },
-        { text: 'Between 2000 And 3000', check: (b) => b.price >= 2000 && b.price <= 3000 },
-        { text: 'Автор = "Булгаков" И Цена > 3000', check: (b) => b.author === "Булгаков" && b.price > 3000 },
-        { text: 'Автор = "Толстой" ИЛИ Автор = "Гоголь"', check: (b) => b.author === "Толстой" || b.author === "Гоголь" }
-    ];
+    let records = []; // Изначально журнал пуст
+    let recordIdCounter = 1;
 
-    // === ПЕРЕМЕННЫЕ ИГРЫ ===
-    let score = 0;
-    let lives = 3;
-    let currentBook = null;
-    let currentRule = null;
-    let timer = null;
-    let timeLeft = 0;
-    const MAX_TIME = 5000; // 5 секунд
-    const TICK_RATE = 50;
+    // === ОТРИСОВКА ТАБЛИЦ ===
+    function renderTables(highlightId = null) {
+        // 1. Контакты
+        document.getElementById('tbl-contacts').innerHTML = contacts.map(c => `
+            <div class="db-row">
+                <div>${c.id}</div>
+                <div>${c.name}</div>
+                <div>${c.org}</div>
+            </div>
+        `).join('');
 
-    // === ЗВУКИ (Синтезированные через Web Audio API, чтобы не грузить файлы) ===
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    const audioCtx = new AudioContext();
-    
-    function playSound(type) {
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        // 2. Книги
+        document.getElementById('tbl-books').innerHTML = books.map(b => `
+            <div class="db-row">
+                <div>${b.id}</div>
+                <div>${b.title}</div>
+                <div>${b.author}</div>
+            </div>
+        `).join('');
+
+        // 3. Записи
+        document.getElementById('tbl-records').innerHTML = records.map(r => `
+            <div class="db-row ${r.id === highlightId ? 'new-record' : ''}">
+                <div>${r.id}</div>
+                <div>${r.bookId}</div>
+                <div>${r.contactId}</div>
+            </div>
+        `).join('');
+    }
+
+    // === ЗАПОЛНЕНИЕ ВЫПАДАЮЩИХ СПИСКОВ ===
+    function populateSelects() {
+        const selectContact = document.getElementById('select-contact');
+        const selectBook = document.getElementById('select-book');
+
+        contacts.forEach(c => {
+            let opt = document.createElement('option');
+            opt.value = c.id;
+            opt.text = `${c.name} (Код: ${c.id})`;
+            selectContact.appendChild(opt);
+        });
+
+        books.forEach(b => {
+            let opt = document.createElement('option');
+            opt.value = b.id;
+            opt.text = `${b.title} (Код: ${b.id})`;
+            selectBook.appendChild(opt);
+        });
+    }
+
+    // === ЛОГИКА ВЫДАЧИ КНИГИ ===
+    function issueBook() {
+        const contactId = document.getElementById('select-contact').value;
+        const bookId = document.getElementById('select-book').value;
+
+        if (!contactId || !bookId) {
+            alert("Пожалуйста, выберите и читателя, и книгу!");
+            return;
+        }
+
+        // Создаем новую запись в журнале (только коды!)
+        const newRecord = {
+            id: recordIdCounter++,
+            bookId: parseInt(bookId),
+            contactId: parseInt(contactId)
+        };
+
+        records.push(newRecord);
         
-        if (type === 'correct') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
-            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
-        } else if (type === 'wrong') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
-            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
-        }
-    }
+        // Обновляем таблицу с подсветкой новой записи
+        renderTables(newRecord.id);
 
-    // === ЛОГИКА ИГРЫ ===
-
-    function startGame() {
-        document.getElementById('start-screen').style.display = 'none';
-        document.getElementById('game-screen').style.display = 'block';
-        updateUI();
-        nextRound();
-    }
-
-    function nextRound() {
-        clearInterval(timer);
+        // Показываем объяснение
+        const contactName = contacts.find(c => c.id == contactId).name;
+        const bookName = books.find(b => b.id == bookId).title;
         
-        // Выбираем случайную книгу и правило
-        currentBook = books[Math.floor(Math.random() * books.length)];
-        currentRule = rules[Math.floor(Math.random() * rules.length)];
+        document.getElementById('exp-contact-name').innerText = contactName;
+        document.getElementById('exp-book-name').innerText = `"${bookName}"`;
+        document.getElementById('explanation').style.display = 'block';
 
-        // Проверяем, подходит ли книга под правило (сохраняем правильный ответ)
-        const isMatch = currentRule.check(currentBook);
-
-        // Обновляем интерфейс
-        document.getElementById('rule-display').innerText = "Условие: " + currentRule.text;
-        document.getElementById('card-title').innerText = currentBook.title;
-        document.getElementById('card-author').innerText = currentBook.author;
-        document.getElementById('card-genre').innerText = currentBook.genre;
-        document.getElementById('card-year').innerText = currentBook.year;
-        document.getElementById('card-price').innerText = currentBook.price;
-
-        // Сохраняем правильный ответ в data-атрибут кнопки (для удобства)
-        document.getElementById('book-card').dataset.isMatch = isMatch;
-
-        // Сброс таймера
-        timeLeft = MAX_TIME;
-        document.getElementById('timer-fill').style.width = '100%';
-        document.getElementById('timer-fill').style.backgroundColor = 'var(--accent)';
-
-        timer = setInterval(() => {
-            timeLeft -= TICK_RATE;
-            const percentage = (timeLeft / MAX_TIME) * 100;
-            document.getElementById('timer-fill').style.width = percentage + '%';
-            
-            // Меняем цвет на красный в конце
-            if (percentage < 30) {
-                document.getElementById('timer-fill').style.backgroundColor = 'var(--error)';
-            }
-
-            if (timeLeft <= 0) {
-                clearInterval(timer);
-                handleTimeout();
-            }
-        }, TICK_RATE);
+        // Сбрасываем выпадающие списки
+        document.getElementById('select-contact').value = '';
+        document.getElementById('select-book').value = '';
     }
 
-    function makeDecision(userSaysPass) {
-        clearInterval(timer);
-        const isMatch = document.getElementById('book-card').dataset.isMatch === "true";
-        const gameContainer = document.querySelector('.game-container');
-
-        // Логика проверки
-        // Если пользователь нажал "Пропустить" (true) и книга подходит (isMatch == true) -> Верно
-        // ИЛИ Если пользователь нажал "Отклонить" (false) и книга не подходит (isMatch == false) -> Верно
-        if (userSaysPass === isMatch) {
-            // Правильно
-            score += 10;
-            playSound('correct');
-            gameContainer.classList.add('flash-correct');
-            setTimeout(() => gameContainer.classList.remove('flash-correct'), 500);
-        } else {
-            // Неправильно
-            lives--;
-            playSound('wrong');
-            gameContainer.classList.add('flash-wrong');
-            setTimeout(() => gameContainer.classList.remove('flash-wrong'), 500);
-        }
-
-        updateUI();
-
-        if (lives <= 0) {
-            gameOver();
-        } else {
-            // Небольшая задержка перед следующей карточкой
-            setTimeout(nextRound, 600); 
-        }
-    }
-
-    function handleTimeout() {
-        // Если время вышло — это ошибка
-        lives--;
-        playSound('wrong');
-        updateUI();
-        
-        if (lives <= 0) {
-            gameOver();
-        } else {
-            setTimeout(nextRound, 500);
-        }
-    }
-
-    function updateUI() {
-        document.getElementById('score').innerText = score;
-        let hearts = '';
-        for (let i = 0; i < lives; i++) hearts += '❤️';
-        for (let i = lives; i < 3; i++) hearts += '🖤';
-        document.getElementById('lives').innerText = hearts;
-    }
-
-    function gameOver() {
-        document.getElementById('game-screen').style.display = 'none';
-        document.getElementById('end-screen').style.display = 'flex';
-        document.getElementById('final-score').innerText = score;
-    }
-
+    // Запуск
+    renderTables();
+    populateSelects();
 </script>
+
 </body>
 </html>
