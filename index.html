@@ -3,315 +3,407 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Интерактивный курс: Microsoft Access</title>
+    <title>Симулятор MS Access: Конструктор запросов</title>
     <style>
+        /* Стилизация под интерфейс Windows / Access */
         :root {
-            --primary: #a21c26;
-            --secondary: #1976d2;
-            --success: #4caf50;
-            --error: #f44336;
-            --bg: #f4f4f9;
-            --text: #333;
+            --access-bg: #f0f0f0;
+            --access-ribbon: #2b579a;
+            --access-panel: #e6e6e6;
+            --access-border: #a0a0a0;
+            --access-grid: #e0e0e0;
+            --text-main: #000;
+            --success: #107c41;
+            --error: #a80000;
         }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; }
-        .container { max-width: 1000px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #555; margin: 0; padding: 20px; color: var(--text-main); user-select: none; }
         
-        /* Навигация по модулям */
-        .nav-modules { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-        .nav-btn { padding: 8px 15px; border: 1px solid #ccc; background: #f9f9f9; cursor: pointer; border-radius: 5px; font-weight: bold; transition: 0.3s; }
-        .nav-btn:hover { background: #e0e0e0; }
-        .nav-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
-
-        /* Блок теории */
-        .theory-box { background: #e3f2fd; padding: 20px; border-left: 5px solid var(--secondary); margin-bottom: 25px; border-radius: 0 8px 8px 0; }
-        .theory-box h3 { margin-top: 0; color: #0d47a1; }
-        .theory-box code { background: #fff; padding: 2px 6px; border-radius: 3px; border: 1px solid #ccc; font-family: monospace; color: #d32f2f; }
-
-        /* Таблица данных */
-        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 0.9em; }
-        .data-table th, .data-table td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-        .data-table th { background-color: #f0f0f0; }
-        .highlight { background-color: #fff9c4; font-weight: bold; }
-
-        /* Конструктор запросов (QBE) */
-        .query-builder { display: grid; grid-template-columns: 120px 1fr 1fr 1fr; gap: 5px; background: #e8e8e8; padding: 15px; border-radius: 5px; margin-bottom: 20px; border: 1px solid #ccc; }
-        .qb-header { font-weight: bold; text-align: right; padding: 8px; padding-right: 15px; color: #555; }
-        .qb-cell { background: white; padding: 8px; border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; flex-direction: column; }
-        .qb-cell select, .qb-cell input { width: 90%; padding: 5px; border: 1px solid #999; border-radius: 3px; }
+        /* Окно программы */
+        .app-window { max-width: 1200px; margin: auto; background: var(--access-bg); border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; height: 90vh; }
         
-        /* Кнопки действий */
-        .actions { display: flex; gap: 10px; margin-bottom: 20px; }
-        button.action-btn { padding: 10px 20px; font-size: 1em; border-radius: 5px; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; }
-        .btn-run { background-color: var(--secondary); color: white; }
-        .btn-run:hover { background-color: #115293; }
-        .btn-next { background-color: var(--success); color: white; display: none; }
-        .btn-next:hover { background-color: #388e3c; }
-        .btn-reset { background-color: #d32f2f; color: white; }
-
+        /* Заголовок окна */
+        .title-bar { background: #fff; padding: 10px 15px; font-size: 14px; border-bottom: 1px solid #ccc; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Лента (Ribbon) */
+        .ribbon { background: var(--access-ribbon); color: white; padding: 5px 15px; display: flex; gap: 20px; font-size: 13px; }
+        .ribbon-item { cursor: pointer; padding: 5px 10px; border-radius: 3px; }
+        .ribbon-item:hover { background: rgba(255,255,255,0.2); }
+        
+        /* Рабочая область */
+        .workspace { display: flex; flex: 1; overflow: hidden; background: #d4d4d4; padding: 15px; gap: 15px; }
+        
+        /* Схема данных */
+        .data-schema { width: 250px; background: #fff; border: 1px solid var(--access-border); display: flex; flex-direction: column; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); }
+        .schema-header { background: #e0e0e0; padding: 5px; font-weight: bold; font-size: 12px; border-bottom: 1px solid var(--access-border); text-align: center; }
+        .field-list { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+        .field-list li { padding: 4px 10px; border-bottom: 1px solid #f0f0f0; cursor: grab; }
+        .field-list li:hover { background: #cce8ff; }
+        
+        /* Конструктор (QBE) */
+        .qbe-container { flex: 1; background: #fff; border: 1px solid var(--access-border); display: flex; flex-direction: column; overflow-x: auto; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); }
+        .qbe-grid { display: grid; grid-template-columns: 100px repeat(5, 1fr); border-bottom: 1px solid var(--access-border); }
+        .qbe-cell { border-right: 1px solid var(--access-border); border-bottom: 1px solid var(--access-border); min-height: 30px; display: flex; align-items: center; justify-content: center; padding: 2px; font-size: 12px; background: #fff; position: relative; }
+        .qbe-header { background: var(--access-panel); font-weight: bold; justify-content: flex-end; padding-right: 5px; border-right: 1px solid var(--access-border); }
+        .qbe-cell.droppable { background: #f9f9f9; }
+        .qbe-cell.droppable.active { background: #e6f2ff; border: 1px dashed var(--access-ribbon); }
+        .qbe-cell select { width: 100%; border: none; outline: none; background: transparent; font-family: inherit; font-size: 12px; }
+        .qbe-cell input { width: 100%; border: none; outline: none; font-family: inherit; font-size: 12px; background: transparent; text-align: center; }
+        .qbe-cell input:focus { background: #fff; box-shadow: inset 0 0 0 1px var(--access-ribbon); }
+        
+        /* Нижняя панель */
+        .bottom-panel { border-top: 1px solid #ccc; background: var(--access-panel); padding: 10px 15px; }
+        .task-box { font-size: 14px; margin-bottom: 10px; color: var(--error); font-weight: bold; }
+        .action-bar { display: flex; gap: 10px; }
+        .btn { padding: 8px 15px; border: 1px solid #ccc; background: #fff; cursor: pointer; border-radius: 3px; font-size: 13px; display: flex; align-items: center; gap: 5px; }
+        .btn:hover { background: #e0e0e0; }
+        .btn-run { background: var(--access-ribbon); color: white; border-color: var(--access-ribbon); }
+        .btn-run:hover { background: #1e3e6e; }
+        .btn-next { background: var(--success); color: white; display: none; }
+        
         /* Результаты */
-        .result-area { border: 2px dashed #ccc; padding: 15px; border-radius: 5px; display: none; }
-        .result-area.success { border-color: var(--success); background-color: #e8f5e9; }
-        .result-area.error { border-color: var(--error); background-color: #ffebee; }
-        .result-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        .result-table th, .result-table td { border: 1px solid #999; padding: 5px; }
-        .msg { font-weight: bold; margin-top: 10px; }
+        .results-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 100; }
+        .results-modal { background: #fff; width: 80%; max-width: 800px; max-height: 80%; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .modal-header { padding: 15px; border-bottom: 1px solid #ccc; display: flex; justify-content: space-between; align-items: center; background: var(--access-panel); }
+        .modal-body { padding: 15px; overflow-y: auto; }
+        .result-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .result-table th, .result-table td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+        .result-table th { background: var(--access-panel); }
+        .error-text { color: var(--error); font-weight: bold; font-size: 16px; padding: 20px; text-align: center; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>🎓 Интерактивный курс: Базы данных (MS Access)</h1>
+<div class="app-window" style="position: relative;">
     
-    <!-- Навигация по модулям -->
-    <div class="nav-modules" id="nav-modules">
-        <!-- Заполняется через JS -->
+    <!-- Заголовок -->
+    <div class="title-bar">
+        <span>📁 База данных: Библиотека.accdb — Конструктор запроса</span>
     </div>
-
-    <!-- Блок теории -->
-    <div class="theory-box" id="theory-content">
-        <!-- Заполняется через JS -->
-    </div>
-
-    <!-- Исходные данные (Таблица) -->
-    <h3>📊 Исходная таблица: Библиотека</h3>
-    <table class="data-table" id="source-table">
-        <thead>
-            <tr><th>ID</th><th>Название</th><th>Автор</th><th>Жанр</th><th>Год</th><th>Цена</th></tr>
-        </thead>
-        <tbody></tbody>
-    </table>
-
-    <!-- Конструктор запроса -->
-    <h3>🛠️ Конструктор запроса (Симулятор)</h3>
-    <p id="task-text" style="font-weight: bold; color: var(--primary); margin-bottom: 10px;"></p>
     
-    <div class="query-builder">
-        <div class="qb-header">Поле:</div>
-        <div class="qb-cell">Название</div>
-        <div class="qb-cell" id="field-2">Цена</div>
-        <div class="qb-cell" id="field-3">Автор / Жанр</div>
+    <!-- Лента -->
+    <div class="ribbon">
+        <div class="ribbon-item">Главная</div>
+        <div class="ribbon-item">Создание</div>
+        <div class="ribbon-item" style="background: rgba(255,255,255,0.2);">Работа с запросами</div>
+        <div class="ribbon-item" style="margin-left: auto;" onclick="resetAll()">↺ Очистить бланк</div>
+    </div>
 
-        <div class="qb-header">Сортировка:</div>
-        <div class="qb-cell">
-            <select id="sort-select">
-                <option value="">(не выбрана)</option>
-                <option value="asc">По возрастанию (А-Я / 0-9)</option>
-                <option value="desc">По убыванию (Я-А / 9-0)</option>
-            </select>
+    <!-- Рабочая область (Схема + QBE) -->
+    <div class="workspace">
+        
+        <!-- Схема данных -->
+        <div class="data-schema">
+            <div class="schema-header">Таблица: Библиотека</div>
+            <ul class="field-list" id="field-list">
+                <li draggable="true" data-field="id">id</li>
+                <li draggable="true" data-field="title">Название</li>
+                <li draggable="true" data-field="author">Автор</li>
+                <li draggable="true" data-field="genre">Жанр</li>
+                <li draggable="true" data-field="year">Год</li>
+                <li draggable="true" data-field="price">Цена</li>
+            </ul>
+            <div style="padding: 10px; font-size: 11px; color: #666; margin-top: auto; border-top: 1px solid #ccc;">
+                💡 Перетащите поля в бланк ниже
+            </div>
         </div>
-        <div class="qb-cell"></div>
-        <div class="qb-cell"></div>
 
-        <div class="qb-header">Условие отбора:</div>
-        <div class="qb-cell"></div>
-        <div class="qb-cell">
-            <input type="text" id="cond-price" placeholder="напр. > 2500">
-        </div>
-        <div class="qb-cell">
-            <input type="text" id="cond-author" placeholder='напр. "Толстой"'>
+        <!-- Бланк QBE -->
+        <div class="qbe-container">
+            <div class="qbe-grid" id="qbe-grid">
+                <!-- Заголовки строк -->
+                <div class="qbe-cell qbe-header">Поле:</div>
+                <div class="qbe-cell qbe-header">Имя таблицы:</div>
+                <div class="qbe-cell qbe-header">Сортировка:</div>
+                <div class="qbe-cell qbe-header">Вывод на экран:</div>
+                <div class="qbe-cell qbe-header">Условие отбора:</div>
+                <div class="qbe-cell qbe-header">Или:</div>
+            </div>
+            <!-- Колонки будут добавлены через JS -->
         </div>
     </div>
 
-    <div class="actions">
-        <button class="action-btn btn-run" onclick="runQuery()">▶ Выполнить запрос</button>
-        <button class="action-btn btn-reset" onclick="resetGame()">↺ Очистить</button>
-        <button class="action-btn btn-next" id="btn-next" onclick="nextModule()">Следующая тема ➔</button>
+    <!-- Панель заданий -->
+    <div class="bottom-panel">
+        <div class="task-box" id="task-text"></div>
+        <div class="action-bar">
+            <button class="btn btn-run" onclick="executeQuery()">▶ Выполнить (!)</button>
+            <button class="btn btn-next" id="btn-next" onclick="nextTask()">Следующее задание ➔</button>
+        </div>
     </div>
 
-    <div class="result-area" id="result-area">
-        <h4>Результат выполнения:</h4>
-        <div id="result-content"></div>
-        <div class="msg" id="error-msg"></div>
+    <!-- Модальное окно результатов -->
+    <div class="results-overlay" id="results-overlay">
+        <div class="results-modal">
+            <div class="modal-header">
+                <strong>Результат запроса</strong>
+                <button class="btn" onclick="closeModal()">✖ Закрыть</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Результаты -->
+            </div>
+        </div>
     </div>
+
 </div>
 
 <script>
-    // === БАЗА ДАННЫХ ===
+    // --- ДАННЫЕ ---
     const books = [
         { id: 1, title: "Война и мир", author: "Толстой", genre: "Роман", year: 1869, price: 3500 },
         { id: 2, title: "Анна Каренина", author: "Толстой", genre: "Роман", year: 1877, price: 2800 },
         { id: 3, title: "Мастер и Маргарита", author: "Булгаков", genre: "Роман", year: 1967, price: 3200 },
         { id: 4, title: "Преступление и наказание", author: "Достоевский", genre: "Роман", year: 1866, price: 2500 },
         { id: 5, title: "Детство", author: "Толстой", genre: "Повесть", year: 1852, price: 1500 },
-        { id: 6, title: "Евгений Онегин", author: "Пушкин", genre: "Роман в стихах", year: 1833, price: 2000 },
-        { id: 7, title: "Собачье сердце", author: "Булгаков", genre: "Повесть", year: 1925, price: 1800 },
-        { id: 8, title: "Воскресение", author: "Толстой", genre: "Роман", year: 1899, price: 3100 }
+        { id: 6, title: "Евгений Онегин", author: "Пушкин", genre: "Роман в стихах", year: 1833, price: 2000 }
     ];
 
-    // === МОДУЛИ КУРСА ===
-    const modules = [
+    // --- ЗАДАНИЯ ---
+    const tasks = [
         {
-            title: "Модуль 1: Основы (Фильтрация)",
-            theory: `<h3>Теория: Как работает условие отбора?</h3>
-                     <p>В Access мы не ищем данные вручную. Мы задаем <b>условие</b> в Конструкторе запросов.</p>
-                     <ul>
-                        <li>Для <b>чисел</b> используем знаки: <code>></code> (больше), <code><</code> (меньше), <code>=</code> (равно).</li>
-                        <li>Для <b>текста</b> обязательно используем двойные кавычки: <code>"Толстой"</code>.</li>
-                     </ul>`,
-            task: "Найдите все книги Льва Толстого. (Введите в поле Автор: \"Толстой\"). Сортировку не выбирайте.",
-            check: (author, price, sort) => {
-                return author === '"Толстой"' && price === '' && sort === '';
+            text: "Задание 1: Перетащите поля 'Название' и 'Цена'. В поле 'Автор' введите условие: \"Толстой\" (в кавычках).",
+            validate: (cols) => {
+                // Ищем колонку с автором
+                const authorCol = cols.find(c => c.field === 'author');
+                const titleCol = cols.find(c => c.field === 'title');
+                const priceCol = cols.find(c => c.field === 'price');
+                
+                if (!titleCol || !priceCol || !authorCol) return "Вы не добавили нужные поля (Название, Цена, Автор).";
+                if (authorCol.criteria !== '"Толстой"') return 'Неверное условие для Автора. Нужно ввести "Толстой" (с кавычками).';
+                return null; // Нет ошибок
+            },
+            getResults: (cols) => {
+                return books.filter(b => b.author === "Толстой").map(b => ({ Название: b.title, Цена: b.price }));
             }
         },
         {
-            title: "Модуль 2: Числовые условия",
-            theory: `<h3>Теория: Сравнение чисел</h3>
-                     <p>Чтобы найти книги дороже определенной суммы, мы ставим знак <code>></code> перед числом. Кавычки для чисел <b>не нужны</b>.</p>
-                     <p>Пример: <code>> 3000</code> найдет все записи, где цена строго больше 3000.</p>`,
-            task: "Найдите книги, цена которых превышает 3000 KZT. (Введите в поле Цена: > 3000).",
-            check: (author, price, sort) => {
-                // Убираем пробелы для надежности
-                const cleanPrice = price.replace(/\s/g, '');
-                return author === '' && (cleanPrice === '>3000') && sort === '';
+            text: "Задание 2: Найдите книги, цена которых строго больше 3000. Перетащите 'Название' и 'Цена'. В условие Цены введите: >3000",
+            validate: (cols) => {
+                const priceCol = cols.find(c => c.field === 'price');
+                const titleCol = cols.find(c => c.field === 'title');
+                if (!titleCol || !priceCol) return "Вы не добавили нужные поля.";
+                if (priceCol.criteria.replace(/\s/g, '') !== '>3000') return "Неверное условие для Цены. Введите >3000 (без пробелов и кавычек).";
+                return null;
+            },
+            getResults: (cols) => {
+                return books.filter(b => b.price > 3000).map(b => ({ Название: b.title, Цена: b.price }));
             }
         },
         {
-            title: "Модуль 3: Сортировка",
-            theory: `<h3>Теория: Упорядочивание данных</h3>
-                     <p><b>Сортировка</b> не удаляет записи, а просто выстраивает их в нужном порядке.</p>
-                     <ul>
-                        <li>По возрастанию: от А до Я, от 0 до 9.</li>
-                        <li>По убыванию: от Я до А, от 9 до 0.</li>
-                     </ul>`,
-            task: "Найдите все книги (условия не нужны), но отсортируйте их по цене так, чтобы самые дорогие были сверху (По убыванию).",
-            check: (author, price, sort) => {
-                return author === '' && price === '' && sort === 'desc';
+            text: "Задание 3: Выведите 'Название' и 'Цена'. Отсортируйте записи по Цене по УБЫВАНИЮ (самые дорогие сверху). Условий не задавайте.",
+            validate: (cols) => {
+                const priceCol = cols.find(c => c.field === 'price');
+                if (!priceCol) return "Вы не добавили поле Цена.";
+                if (priceCol.sort !== 'desc') return "Не выбрана сортировка 'По убыванию' для поля Цена.";
+                return null;
+            },
+            getResults: (cols) => {
+                return [...books].sort((a, b) => b.price - a.price).map(b => ({ Название: b.title, Цена: b.price }));
             }
         },
         {
-            title: "Модуль 4: Сложная логика (И)",
-            theory: `<h3>Теория: Логическое И (AND)</h3>
-                     <p>Если условия написаны в одной строке конструктора, они работают по правилу <b>И</b>. Это значит, что запись должна удовлетворять <u>всем</u> условиям одновременно.</p>
-                     <p>Пример: Автор "Толстой" <b>И</b> Цена > 3000.</p>`,
-            task: "Найдите книги Толстого, цена которых строго больше 3000.",
-            check: (author, price, sort) => {
-                const cleanPrice = price.replace(/\s/g, '');
-                return author === '"Толстой"' && cleanPrice === '>3000' && sort === '';
-            }
-        },
-        {
-            title: "Модуль 5: Логика (ИЛИ) и Диапазоны",
-            theory: `<h3>Теория: Оператор Between и логическое ИЛИ</h3>
-                     <p><b>Диапазон:</b> Чтобы найти значение между двумя числами, используется оператор <code>Between X And Y</code>.</p>
-                     <p><b>ИЛИ (OR):</b> Если условия написаны в разных строках бланка (или через оператор OR), достаточно выполнения хотя бы одного из них.</p>`,
-            task: "Найдите книги, цена которых находится в диапазоне от 2000 до 3000. Введите: Between 2000 And 3000 (в поле Цена).",
-            check: (author, price, sort) => {
-                const cleanPrice = price.toLowerCase().replace(/\s/g, '');
-                return author === '' && cleanPrice === 'between2000and3000' && sort === '';
-            }
-        },
-        {
-            title: "Модуль 6: Продвинутый уровень",
-            theory: `<h3>Теория: Комбинирование</h3>
-                     <p>На практике условия часто комбинируются. Задача аналитика — правильно составить логическое выражение. Сейчас мы объединим фильтр по тексту, фильтр по числу и сортировку.</p>`,
-            task: "Найдите романы Толстого (Автор: \"Толстой\"), изданные до 1870 года (Год: < 1870 - *для этого задания введите условие по цене как < 3000, так как поля Год в конструкторе нет, считаем это симуляцией*) и отсортируйте по возрастанию цены.",
-            check: (author, price, sort) => {
-                const cleanPrice = price.replace(/\s/g, '');
-                return author === '"Толстой"' && cleanPrice === '<3000' && sort === 'asc';
+            text: "Задание 4 (Сложное): Книги Толстого (Автор = \"Толстой\") дороже 3000 (Цена > 3000). Выведите 'Название' и 'Цена'.",
+            validate: (cols) => {
+                const authorCol = cols.find(c => c.field === 'author');
+                const priceCol = cols.find(c => c.field === 'price');
+                if (!authorCol || !priceCol) return "Нужны поля Автор и Цена.";
+                if (authorCol.criteria !== '"Толстой"') return 'Неверное условие Автора.';
+                if (priceCol.criteria.replace(/\s/g, '') !== '>3000') return 'Неверное условие Цены.';
+                return null;
+            },
+            getResults: (cols) => {
+                return books.filter(b => b.author === "Толстой" && b.price > 3000).map(b => ({ Название: b.title, Цена: b.price }));
             }
         }
     ];
 
-    let currentModule = 0;
+    let currentTask = 0;
+    let columns = []; // Массив для хранения состояния колонок QBE
 
-    // === ИНИЦИАЛИЗАЦИЯ ===
-    function init() {
-        renderSourceTable();
-        renderNav();
-        loadModule(0);
-    }
+    // --- ЛОГИКА DRAG & DROP ---
+    document.querySelectorAll('#field-list li').forEach(item => {
+        item.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/plain', e.target.dataset.field);
+        });
+    });
 
-    function renderSourceTable() {
-        const tbody = document.querySelector('#source-table tbody');
-        tbody.innerHTML = books.map(b => `<tr><td>${b.id}</td><td>${b.title}</td><td>${b.author}</td><td>${b.genre}</td><td>${b.year}</td><td>${b.price}</td></tr>`).join('');
-    }
+    const qbeGrid = document.getElementById('qbe-grid');
+    
+    // Инициализация 5 пустых колонок для перетаскивания
+    function initQbeGrid() {
+        // Удаляем старые колонки (оставляем только заголовки)
+        const headers = qbeGrid.querySelectorAll('.qbe-header');
+        qbeGrid.innerHTML = '';
+        headers.forEach(h => qbeGrid.appendChild(h));
 
-    function renderNav() {
-        const nav = document.getElementById('nav-modules');
-        nav.innerHTML = modules.map((m, i) => 
-            `<button class="nav-btn ${i === currentModule ? 'active' : ''}" onclick="loadModule(${i})">${m.title.split(':')[0]}</button>`
-        ).join('');
-    }
+        columns = []; // сбрасываем состояние
 
-    function loadModule(index) {
-        currentModule = index;
-        renderNav();
-        
-        document.getElementById('theory-content').innerHTML = modules[index].theory;
-        document.getElementById('task-text').innerText = "📝 Задание: " + modules[index].task;
-        
-        resetGame();
-    }
+        for (let i = 0; i < 5; i++) {
+            const colData = { field: '', sort: '', show: true, criteria: '' };
+            columns.push(colData);
+            
+            // Ячейка Поле (Drop zone)
+            const fCell = document.createElement('div');
+            fCell.className = 'qbe-cell droppable';
+            fCell.dataset.col = i;
+            fCell.dataset.row = 'field';
+            fCell.addEventListener('dragover', e => { e.preventDefault(); fCell.classList.add('active'); });
+            fCell.addEventListener('dragleave', () => fCell.classList.remove('active'));
+            fCell.addEventListener('drop', (e) => {
+                e.preventDefault();
+                fCell.classList.remove('active');
+                const fieldName = e.dataTransfer.getData('text/plain');
+                colData.field = fieldName;
+                renderGrid(); // Перерисовываем сетку
+            });
+            qbeGrid.appendChild(fCell);
 
-    function nextModule() {
-        if (currentModule < modules.length - 1) {
-            loadModule(currentModule + 1);
-        } else {
-            alert("🎉 Поздравляем! Вы успешно прошли весь курс по базам данных!");
+            // Ячейка Имя таблицы
+            const tCell = document.createElement('div');
+            tCell.className = 'qbe-cell';
+            tCell.innerText = colData.field ? 'Библиотека' : '';
+            tCell.id = `table-name-${i}`;
+            qbeGrid.appendChild(tCell);
+
+            // Ячейка Сортировка
+            const sCell = document.createElement('div');
+            sCell.className = 'qbe-cell';
+            sCell.innerHTML = `
+                <select onchange="updateSort(${i}, this.value)">
+                    <option value="">(не задана)</option>
+                    <option value="asc">По возрастанию</option>
+                    <option value="desc">По убыванию</option>
+                </select>
+            `;
+            sCell.id = `sort-cell-${i}`;
+            sCell.style.display = colData.field ? 'flex' : 'none';
+            qbeGrid.appendChild(sCell);
+
+            // Ячейка Вывод на экран
+            const vCell = document.createElement('div');
+            vCell.className = 'qbe-cell';
+            vCell.innerHTML = `<input type="checkbox" checked disabled>`;
+            vCell.id = `view-cell-${i}`;
+            vCell.style.display = colData.field ? 'flex' : 'none';
+            qbeGrid.appendChild(vCell);
+
+            // Ячейка Условие отбора
+            const cCell = document.createElement('div');
+            cCell.className = 'qbe-cell';
+            cCell.innerHTML = `<input type="text" oninput="updateCriteria(${i}, this.value)" placeholder="Введите условие">`;
+            cCell.id = `criteria-cell-${i}`;
+            cCell.style.display = colData.field ? 'flex' : 'none';
+            qbeGrid.appendChild(cCell);
+
+            // Ячейка Или
+            const oCell = document.createElement('div');
+            oCell.className = 'qbe-cell';
+            oCell.innerHTML = `<input type="text" disabled placeholder="(не исп.)" style="color:#999">`;
+            oCell.style.display = colData.field ? 'flex' : 'none';
+            qbeGrid.appendChild(oCell);
         }
     }
 
-    function resetGame() {
-        document.getElementById('cond-author').value = '';
-        document.getElementById('cond-price').value = '';
-        document.getElementById('sort-select').value = '';
-        document.getElementById('result-area').style.display = 'none';
-        document.getElementById('btn-next').style.display = 'none';
+    // Функции обновления состояния
+    function updateSort(colIndex, val) { columns[colIndex].sort = val; }
+    function updateCriteria(colIndex, val) { columns[colIndex].criteria = val; }
+
+    // Перерисовка сетки при добавлении поля
+    function renderGrid() {
+        columns.forEach((col, i) => {
+            const fCell = qbeGrid.querySelector(`.qbe-cell[data-col="${i}"][data-row="field"]`);
+            fCell.innerText = col.field ? getFieldLabel(col.field) : '';
+            
+            document.getElementById(`table-name-${i}`).innerText = col.field ? 'Библиотека' : '';
+            
+            const displayStyle = col.field ? 'flex' : 'none';
+            document.getElementById(`sort-cell-${i}`).style.display = displayStyle;
+            document.getElementById(`view-cell-${i}`).style.display = displayStyle;
+            document.getElementById(`criteria-cell-${i}`).style.display = displayStyle;
+            
+            // Синхронизируем селект сортировки, если он уже был
+            if (col.sort) document.getElementById(`sort-cell-${i}`).querySelector('select').value = col.sort;
+            // Синхронизируем инпут условия
+            if (col.criteria) document.getElementById(`criteria-cell-${i}`).querySelector('input').value = col.criteria;
+        });
     }
 
-    // === ЛОГИКА ПРОВЕРКИ ЗАПРОСА ===
-    function runQuery() {
-        const authorVal = document.getElementById('cond-author').value.trim();
-        const priceVal = document.getElementById('cond-price').value.trim();
-        const sortVal = document.getElementById('sort-select').value;
+    function getFieldLabel(field) {
+        const map = { id: 'id', title: 'Название', author: 'Автор', genre: 'Жанр', year: 'Год', price: 'Цена' };
+        return map[field] || field;
+    }
+
+    // --- ЛОГИКА ВЫПОЛНЕНИЯ ---
+    function executeQuery() {
+        const task = tasks[currentTask];
         
-        const resultArea = document.getElementById('result-area');
-        const resultContent = document.getElementById('result-content');
-        const errorMsg = document.getElementById('error-msg');
-        const btnNext = document.getElementById('btn-next');
-
-        resultArea.style.display = 'block';
-        resultArea.className = 'result-area';
-        errorMsg.innerText = '';
-        resultContent.innerHTML = '';
-
-        // 1. Проверяем, правильно ли пользователь ввел условия для текущего модуля
-        const isCorrect = modules[currentModule].check(authorVal, priceVal, sortVal);
-
-        if (!isCorrect) {
-            resultArea.classList.add('error');
-            errorMsg.innerHTML = "❌ Ошибка! Запрос составлен неверно. Проверьте кавычки для текста, знаки для чисел или выбранную сортировку.";
+        // Валидация
+        const error = task.validate(columns);
+        
+        if (error) {
+            showModal(`<div class="error-text">❌ Ошибка в запросе!<br><br>${error}</div>`);
             return;
         }
 
-        // 2. Если условия верны, генерируем результат (имитация работы Access)
-        // В реальности мы бы применяли введенные условия, но для наглядности просто показываем заранее заготовленный результат
-        resultArea.classList.add('success');
-        errorMsg.innerHTML = "✅ Запрос выполнен верно!";
+        // Если ошибок нет - показываем результаты
+        const results = task.getResults(columns);
         
-        let filteredBooks = [];
-        
-        // Ручная имитация результатов для каждого модуля (чтобы не писать сложный парсер)
-        if (currentModule === 0) filteredBooks = books.filter(b => b.author === "Толстой");
-        if (currentModule === 1) filteredBooks = books.filter(b => b.price > 3000);
-        if (currentModule === 2) filteredBooks = [...books].sort((a, b) => b.price - a.price);
-        if (currentModule === 3) filteredBooks = books.filter(b => b.author === "Толстой" && b.price > 3000);
-        if (currentModule === 4) filteredBooks = books.filter(b => b.price >= 2000 && b.price <= 3000);
-        if (currentModule === 5) filteredBooks = books.filter(b => b.author === "Толстой" && b.price < 3000).sort((a,b) => a.price - b.price);
+        if (results.length === 0) {
+            showModal(`<div class="error-text">⚠️ Запрос выполнен, но найдено 0 записей.</div>`);
+            return;
+        }
 
-        let html = '<table class="result-table"><tr><th>Название</th><th>Автор</th><th>Цена</th></tr>';
-        filteredBooks.forEach(b => {
-            html += `<tr><td>${b.title}</td><td>${b.author}</td><td>${b.price}</td></tr>`;
+        let html = '<table class="result-table"><thead><tr>';
+        // Заголовки таблицы
+        const keys = Object.keys(results[0]);
+        keys.forEach(k => html += `<th>${k}</th>`);
+        html += '</tr></thead><tbody>';
+
+        // Данные
+        results.forEach(row => {
+            html += '<tr>';
+            keys.forEach(k => html += `<td>${row[k]}</td>`);
+            html += '</tr>';
         });
-        html += '</table>';
+        html += '</tbody></table>';
         
-        resultContent.innerHTML = html;
-        btnNext.style.display = 'inline-block';
+        showModal(`<h4 style="color:#107c41; margin-top:0;">✅ Запрос выполнен успешно!</h4>` + html);
+        document.getElementById('btn-next').style.display = 'inline-block';
     }
 
-    // Запуск
-    init();
-</script>
+    function showModal(html) {
+        document.getElementById('modal-body').innerHTML = html;
+        document.getElementById('results-overlay').style.display = 'flex';
+    }
 
+    function closeModal() {
+        document.getElementById('results-overlay').style.display = 'none';
+    }
+
+    // --- УПРАВЛЕНИЕ ЗАДАНИЯМИ ---
+    function loadTask(index) {
+        currentTask = index;
+        document.getElementById('task-text').innerText = tasks[index].text;
+        document.getElementById('btn-next').style.display = 'none';
+        initQbeGrid();
+    }
+
+    function nextTask() {
+        if (currentTask < tasks.length - 1) {
+            closeModal();
+            loadTask(currentTask + 1);
+        } else {
+            alert("🎉 Вы успешно выполнили все задания! Теперь вы готовы к работе в реальном MS Access.");
+            closeModal();
+        }
+    }
+
+    function resetAll() {
+        loadTask(currentTask);
+    }
+
+    // Запуск при старте
+    loadTask(0);
+
+</script>
 </body>
 </html>
