@@ -3,330 +3,227 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Симулятор HR: Связи 1:∞ (Много сотрудников)</title>
+    <title>Симулятор: Многотабличный запрос в Access</title>
     <style>
         :root {
-            --bg: #f0f4f8;
-            --panel: #ffffff;
             --primary: #1e3a8a;
             --accent: #3b82f6;
             --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
+            --error: #ef4444;
+            --bg: #f8fafc;
+            --panel: #ffffff;
             --border: #cbd5e1;
-            --text: #1e293b;
         }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; }
-        .container { max-width: 1300px; margin: auto; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg); padding: 20px; color: #1e293b; }
+        .container { max-width: 1100px; margin: auto; }
         
-        h1 { text-align: center; color: var(--primary); margin-bottom: 5px; }
-        .subtitle { text-align: center; color: #64748b; margin-bottom: 20px; font-size: 0.95em; }
-        
-        .instruction { background: #e0f2fe; padding: 15px; border-radius: 8px; border-left: 5px solid var(--accent); color: #0c4a6e; margin-bottom: 25px; font-size: 1.05em; }
+        h1 { text-align: center; color: var(--primary); }
+        .instruction { background: #e0f2fe; padding: 15px; border-left: 5px solid var(--accent); border-radius: 5px; margin-bottom: 20px; font-size: 1.1em; }
 
-        /* Сетка */
-        .db-schema { display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin-bottom: 30px; }
-        
-        .db-table { background: var(--panel); border: 2px solid var(--primary); border-radius: 8px; width: 250px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow: hidden; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
-        .db-table:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
-        .db-table.selected { border-color: var(--warning); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
-        
-        .db-header { background: var(--primary); color: white; padding: 10px; font-weight: bold; text-align: center; font-size: 1em; }
-        .db-header.sub { background: #64748b; }
-        .db-header.main { background: #0f172a; }
-        
-        .db-columns { display: flex; background: #e2e8f0; border-bottom: 1px solid var(--border); font-size: 0.8em; font-weight: bold; text-align: center; }
-        .db-columns div { flex: 1; padding: 6px; border-right: 1px solid var(--border); }
-        .db-columns div:last-child { border-right: none; }
+        /* Таблицы БД */
+        .data-source { display: flex; gap: 20px; justify-content: center; margin-bottom: 30px; }
+        .db-table { background: white; border: 2px solid #64748b; border-radius: 6px; width: 300px; overflow: hidden; }
+        .db-header { background: #64748b; color: white; padding: 10px; text-align: center; font-weight: bold; }
+        .db-rows { padding: 10px; font-size: 0.85em; }
+        .db-row { display: grid; grid-template-columns: 1fr 2fr 1fr; border-bottom: 1px solid #eee; padding: 5px; }
+        .key-col { color: var(--accent); font-weight: bold; }
 
-        .db-rows { max-height: 350px; overflow-y: auto; }
-        .db-row { display: flex; border-bottom: 1px solid #e2e8f0; font-size: 0.85em; text-align: center; transition: background 0.3s; }
-        .db-row div { flex: 1; padding: 8px 4px; border-right: 1px solid #e2e8f0; word-break: break-word; }
-        .db-row div:last-child { border-right: none; }
+        /* Конструктор */
+        .builder-area { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .task-box { background: #fef3c7; border: 1px solid #f59e0b; padding: 15px; border-radius: 6px; margin-bottom: 15px; font-weight: bold; color: #b45309; }
         
-        .db-row:hover { background: #f8fafc; }
-        .db-row.related { background: #fef3c7; } /* Подсветка связанных записей */
+        .qbe-grid { display: grid; grid-template-columns: 120px 1fr 1fr 1fr; gap: 2px; background: #cbd5e1; border: 1px solid #94a3b8; }
+        .qbe-cell { background: white; padding: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.9em; }
+        .qbe-header { background: #f1f5f9; font-weight: bold; text-align: right; padding-right: 15px; }
         
-        .key-icon { color: #eab308; font-size: 0.9em; margin-right: 3px; }
-        .fk-text { color: var(--accent); font-weight: bold; }
-
-        /* Панель управления */
-        .controls { background: var(--panel); padding: 20px; border-radius: 10px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end; }
-        .form-group { flex: 1; min-width: 150px; }
-        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 0.9em; color: #475569; }
-        .form-group select, .form-group input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 1em; box-sizing: border-box; }
+        select, input { width: 90%; padding: 5px; border: 1px solid #cbd5e1; border-radius: 4px; }
         
-        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
-        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; font-size: 0.95em; }
-        .btn-hire { background: var(--success); color: white; }
-        .btn-hire:hover { background: #059669; }
-        .btn-random { background: var(--accent); color: white; }
-        .btn-random:hover { background: #2563eb; }
-        .btn-clear { background: #ef4444; color: white; }
-        .btn-clear:hover { background: #dc2626; }
+        .actions { margin-top: 20px; display: flex; gap: 10px; }
+        button { padding: 10px 20px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        .btn-run { background: var(--accent); color: white; }
+        .btn-reset { background: #64748b; color: white; }
 
-        /* Объяснение */
-        .explanation { margin-top: 25px; padding: 20px; background: #fffbeb; border: 1px solid #fde68a; border-left: 5px solid var(--warning); border-radius: 6px; display: none; line-height: 1.6; }
-        .explanation h3 { margin-top: 0; color: #b45309; }
-        .highlight-code { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-family: monospace; color: #b91c1c; font-weight: bold; }
-        .alert-box { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 5px; border: 1px solid #f87171; margin-top: 10px; display: none; font-weight: bold; }
-
-        /* Анимация */
-        .new-record { animation: flash 1.5s ease-out; }
-        @keyframes flash { 0% { background-color: #fef08a; } 100% { background-color: transparent; } }
+        /* Результат */
+        .result-area { margin-top: 20px; display: none; padding: 15px; border-radius: 6px; }
+        .result-area.success { background: #dcfce7; border: 1px solid #22c55e; }
+        .result-area.error { background: #fee2e2; border: 1px solid #ef4444; }
+        .res-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .res-table th, .res-table td { border: 1px solid #94a3b8; padding: 8px; text-align: left; background: white; }
+        
+        .highlight-cell { border: 2px solid red !important; background: #fecaca !important; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>🏢 HR-Симулятор: Связи «Один ко Многим»</h1>
-    <div class="subtitle">Нажмите на любую таблицу, чтобы увидеть её связи с другими таблицами.</div>
+    <h1>🔍 Конструктор многотабличных запросов</h1>
     
     <div class="instruction">
-        <b>Задание:</b> 1. Нажмите на таблицу «Отделы» (слева). 2. Посмотрите, как подсветятся сотрудники. 3. Попробуйте нанять 3-х новых людей в IT-отдел и посмотрите, как изменится связь.
+        В базе данных две связанные таблицы. Чтобы вывести данные из обеих, нужно в Конструкторе выбрать поля из <b>разных таблиц</b> и правильно указать <b>Условие отбора</b>.
     </div>
 
-    <div class="db-schema">
-        <!-- 1. Отделы -->
-        <div class="db-table" id="tbl-dep-container" onclick="highlightRelated('dep')">
-            <div class="db-header sub">Справочник: Отделы</div>
-            <div class="db-columns"><div><span class="key-icon">🔑</span>id</div><div>Название</div></div>
-            <div class="db-rows" id="tbl-departments"></div>
+    <div class="data-source">
+        <div class="db-table">
+            <div class="db-header">Таблица: Отделы</div>
+            <div class="db-rows" style="display: grid; grid-template-columns: 1fr 2fr; font-weight: bold; background: #f1f5f9;">
+                <div>id</div><div>Название</div>
+            </div>
+            <div class="db-rows">
+                <div class="db-row" style="grid-template-columns: 1fr 2fr;"><div class="key-col">1</div><div>IT-отдел</div></div>
+                <div class="db-row" style="grid-template-columns: 1fr 2fr;"><div class="key-col">2</div><div>Бухгалтерия</div></div>
+                <div class="db-row" style="grid-template-columns: 1fr 2fr;"><div class="key-col">3</div><div>Отдел продаж</div></div>
+            </div>
         </div>
 
-        <!-- 2. Должности -->
-        <div class="db-table" id="tbl-pos-container" onclick="highlightRelated('pos')">
-            <div class="db-header sub">Справочник: Должности</div>
-            <div class="db-columns"><div><span class="key-icon">🔑</span>id</div><div>Название</div></div>
-            <div class="db-rows" id="tbl-positions"></div>
-        </div>
-
-        <!-- 3. Сотрудники (Главная) -->
-        <div class="db-table" id="tbl-emp-container" style="border-color: #0f172a; width: 350px;">
-            <div class="db-header main">Главная таблица: Сотрудники</div>
-            <div class="db-columns"><div><span class="key-icon">🔑</span>id</div><div>Фамилия</div><div>id_Отдела</div><div>id_Должности</div></div>
-            <div class="db-rows" id="tbl-employees"></div>
-        </div>
-    </div>
-
-    <!-- Панель управления -->
-    <div class="controls">
-        <div class="form-group">
-            <label>Фамилия нового сотрудника</label>
-            <input type="text" id="emp-name" placeholder="Например, Сидоров">
-        </div>
-        <div class="form-group">
-            <label>Отдел (Таблица "Отделы")</label>
-            <select id="select-dep"></select>
-        </div>
-        <div class="form-group">
-            <label>Должность (Таблица "Должности")</label>
-            <select id="select-pos"></select>
-        </div>
-        <div class="btn-group">
-            <button class="btn btn-hire" onclick="hireEmployee()">Принять 1</button>
-            <button class="btn btn-random" onclick="hireMany()">Нанять +3 случайных</button>
-            <button class="btn btn-clear" onclick="resetData()">Сбросить базу</button>
+        <div class="db-table">
+            <div class="db-header" style="background: #1e3a8a;">Таблица: Сотрудники</div>
+            <div class="db-rows" style="display: grid; grid-template-columns: 1fr 2fr 1fr 1fr; font-weight: bold; background: #f1f5f9;">
+                <div>id</div><div>Фамилия</div><div>id_Отд</div><div>ЗП</div>
+            </div>
+            <div class="db-rows">
+                <div class="db-row" style="grid-template-columns: 1fr 2fr 1fr 1fr;"><div class="key-col">1</div><div>Иванов</div><div>1</div><div>50000</div></div>
+                <div class="db-row" style="grid-template-columns: 1fr 2fr 1fr 1fr;"><div class="key-col">2</div><div>Петрова</div><div>2</div><div>80000</div></div>
+                <div class="db-row" style="grid-template-columns: 1fr 2fr 1fr 1fr;"><div class="key-col">3</div><div>Сидоров</div><div>3</div><div>120000</div></div>
+                <div class="db-row" style="grid-template-columns: 1fr 2fr 1fr 1fr;"><div class="key-col">4</div><div>Смирнов</div><div>1</div><div>45000</div></div>
+            </div>
         </div>
     </div>
 
-    <div class="alert-box" id="alert-box"></div>
+    <div class="builder-area">
+        <div class="task-box" id="task-text">
+            Задание: Выведите Фамилию сотрудника и Название его отдела. Отфильтруйте так, чтобы остались только сотрудники из «IT-отдела».
+        </div>
 
-    <!-- Объяснение -->
-    <div class="explanation" id="explanation">
-        <h3>💡 Что сейчас произошло?</h3>
-        <p id="exp-text"></p>
+        <div class="qbe-grid">
+            <div class="qbe-cell qbe-header">Поле:</div>
+            <div class="qbe-cell">
+                <select id="qbe-f1">
+                    <option value="">(пусто)</option>
+                    <option value="Сотрудники.Фамилия">Сотрудники.Фамилия</option>
+                    <option value="Сотрудники.ЗП">Сотрудники.ЗП</option>
+                    <option value="Отделы.Название">Отделы.Название</option>
+                </select>
+            </div>
+            <div class="qbe-cell">
+                <select id="qbe-f2">
+                    <option value="">(пусто)</option>
+                    <option value="Сотрудники.Фамилия">Сотрудники.Фамилия</option>
+                    <option value="Сотрудники.ЗП">Сотрудники.ЗП</option>
+                    <option value="Отделы.Название">Отделы.Название</option>
+                </select>
+            </div>
+            <div class="qbe-cell"></div>
+
+            <div class="qbe-cell qbe-header">Условие отбора:</div>
+            <div class="qbe-cell"></div>
+            <div class="qbe-cell"></div>
+            <div class="qbe-cell" id="cell-cond">
+                <input type="text" id="qbe-cond" placeholder='напр. "IT-отдел"'>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn-run" onclick="runQuery()">▶ Выполнить запрос</button>
+            <button class="btn-reset" onclick="resetGame()">↺ Сбросить</button>
+        </div>
+
+        <div class="result-area" id="result-area">
+            <h4 id="res-title"></h4>
+            <div id="res-content"></div>
+            <p id="res-error" style="color: #b91c1c; font-weight: bold;"></p>
+        </div>
     </div>
 </div>
 
 <script>
-    // === ИСХОДНЫЕ ДАННЫЕ ===
-    const initialDepartments = [
+    // Данные для имитации запроса
+    const employees = [
+        { id: 1, name: "Иванов", depId: 1, salary: 50000 },
+        { id: 2, name: "Петрова", depId: 2, salary: 80000 },
+        { id: 3, name: "Сидоров", depId: 3, salary: 120000 },
+        { id: 4, name: "Смирнов", depId: 1, salary: 45000 }
+    ];
+
+    const departments = [
         { id: 1, name: "IT-отдел" },
         { id: 2, name: "Бухгалтерия" },
         { id: 3, name: "Отдел продаж" }
     ];
 
-    const initialPositions = [
-        { id: 1, name: "Стажер" },
-        { id: 2, name: "Менеджер" },
-        { id: 3, name: "Директор" }
-    ];
+    function runQuery() {
+        const f1 = document.getElementById('qbe-f1').value;
+        const f2 = document.getElementById('qbe-f2').value;
+        const cond = document.getElementById('qbe-cond').value.trim();
 
-    const initialEmployees = [
-        { id: 1, name: "Иванов", depId: 1, posId: 2 },
-        { id: 2, name: "Петрова", depId: 2, posId: 1 },
-        { id: 3, name: "Сидоров", depId: 3, posId: 3 }
-    ];
+        const resArea = document.getElementById('result-area');
+        const resTitle = document.getElementById('res-title');
+        const resContent = document.getElementById('res-content');
+        const resError = document.getElementById('res-error');
+        const cellCond = document.getElementById('cell-cond');
 
-    // Рабочие переменные
-    let departments = [];
-    let positions = [];
-    let employees = [];
-    let empIdCounter = 1;
+        resArea.style.display = 'block';
+        resArea.className = 'result-area';
+        resError.innerText = '';
+        cellCond.classList.remove('highlight-cell');
 
-    const firstNames = ["Смирнов", "Кузнецов", "Попов", "Васильев", "Соколов", "Михайлов", "Новиков", "Федоров", "Морозов", "Волков", "Алексеев", "Лебедев", "Семенов", "Егоров", "Павлов"];
-    let nameIndex = 0;
+        // Проверка 1: Выбраны ли поля из разных таблиц?
+        const fieldsSelected = [f1, f2];
+        const hasEmpField = fieldsSelected.some(f => f.startsWith("Сотрудники."));
+        const hasDepField = fieldsSelected.some(f => f.startsWith("Отделы."));
 
-    // === ИНИЦИАЛИЗАЦИЯ ===
-    function initData() {
-        departments = JSON.parse(JSON.stringify(initialDepartments));
-        positions = JSON.parse(JSON.stringify(initialPositions));
-        employees = JSON.parse(JSON.stringify(initialEmployees));
-        empIdCounter = 4;
-        nameIndex = 0;
-        hideHighlights();
-        renderTables();
-        populateSelects();
-        document.getElementById('explanation').style.display = 'none';
-        document.getElementById('alert-box').style.display = 'none';
-    }
-
-    // === ОТРИСОВКА ===
-    function renderTables(highlightId = null) {
-        // Отделы
-        document.getElementById('tbl-departments').innerHTML = departments.map(d => `
-            <div class="db-row"><div>${d.id}</div><div>${d.name}</div></div>
-        `).join('');
-
-        // Должности
-        document.getElementById('tbl-positions').innerHTML = positions.map(p => `
-            <div class="db-row"><div>${p.id}</div><div>${p.name}</div></div>
-        `).join('');
-
-        // Сотрудники
-        document.getElementById('tbl-employees').innerHTML = employees.map(e => `
-            <div class="db-row ${e.id === highlightId ? 'new-record' : ''}" data-dep="${e.depId}" data-pos="${e.posId}">
-                <div>${e.id}</div>
-                <div>${e.name}</div>
-                <div class="fk-text">${e.depId}</div>
-                <div class="fk-text">${e.posId}</div>
-            </div>
-        `).join('');
-    }
-
-    // === ПОДСВЕТКА СВЯЗЕЙ ===
-    function highlightRelated(type) {
-        hideHighlights();
-        
-        if (type === 'dep') {
-            document.getElementById('tbl-dep-container').classList.add('selected');
-            // Подсвечиваем всех сотрудников, у кого есть отдел
-            document.querySelectorAll('#tbl-employees .db-row').forEach(row => {
-                row.classList.add('related');
-            });
-            showExplanation("Вы нажали на таблицу <b>«Отделы»</b>. Обратите внимание: у каждого из <b>" + employees.length + "</b> сотрудников в таблице справа есть <span class='highlight-code'>id_Отдела</span>. Это значит, что в одном отделе может быть много людей — связь <b>1:∞</b> (Один ко многим).");
-        } 
-        else if (type === 'pos') {
-            document.getElementById('tbl-pos-container').classList.add('selected');
-            document.querySelectorAll('#tbl-employees .db-row').forEach(row => {
-                row.classList.add('related');
-            });
-            showExplanation("Вы нажали на таблицу <b>«Должности»</b>. Одна и та же должность (например, «Менеджер») может быть у многих сотрудников. Это тоже связь <b>1:∞</b>.");
-        }
-        else if (type === 'emp') {
-            document.getElementById('tbl-emp-container').classList.add('selected');
-            showExplanation("Это <b>Главная таблица</b>. В ней хранятся только <b>коды (ID)</b> отделов и должностей, а не их названия. Благодаря этому база данных работает быстро и не дублирует информацию.");
-        }
-    }
-
-    function hideHighlights() {
-        document.querySelectorAll('.db-table').forEach(el => el.classList.remove('selected'));
-        document.querySelectorAll('.db-row').forEach(el => el.classList.remove('related'));
-    }
-
-    function showExplanation(text) {
-        document.getElementById('exp-text').innerHTML = text;
-        document.getElementById('explanation').style.display = 'block';
-        document.getElementById('alert-box').style.display = 'none';
-    }
-
-    // === ЗАПОЛНЕНИЕ СПИСКОВ ===
-    function populateSelects() {
-        const selDep = document.getElementById('select-dep');
-        selDep.innerHTML = '<option value="" disabled selected>Выберите...</option>';
-        departments.forEach(d => selDep.innerHTML += `<option value="${d.id}">${d.name}</option>`);
-
-        const selPos = document.getElementById('select-pos');
-        selPos.innerHTML = '<option value="" disabled selected>Выберите...</option>';
-        positions.forEach(p => selPos.innerHTML += `<option value="${p.id}">${p.name}</option>`);
-    }
-
-    // === НАЙМ 1 СОТРУДНИКА ===
-    function hireEmployee() {
-        const nameInput = document.getElementById('emp-name').value.trim();
-        const depId = document.getElementById('select-dep').value;
-        const posId = document.getElementById('select-pos').value;
-
-        if (!nameInput || !depId || !posId) {
-            showAlert("Заполните все поля: Фамилию, Отдел и Должность!");
+        if (!hasEmpField || !hasDepField) {
+            resArea.classList.add('error');
+            resTitle.innerText = "❌ Ошибка: Выбраны поля только из одной таблицы!";
+            resError.innerText = "Чтобы запрос был многотабличным, выберите одно поле из 'Сотрудники' (например, Фамилия) и одно из 'Отделы' (Название).";
             return;
         }
 
-        const newEmp = {
-            id: empIdCounter++,
-            name: nameInput,
-            depId: parseInt(depId),
-            posId: parseInt(posId)
-        };
-
-        employees.push(newEmp);
-        renderTables(newEmp.id);
-
-        const depName = departments.find(d => d.id == depId).name;
-        const posName = positions.find(p => p.id == posId).name;
-
-        showExplanation(`Вы приняли сотрудника <b>${nameInput}</b> в отдел <b>${depName}</b>. В таблице «Сотрудники» появилась новая строка. Посмотрите на колонку <span class='highlight-code'>id_Отдела</span> — там стоит цифра <b>${depId}</b>. Теперь в этом отделе работает еще один человек!`);
-
-        document.getElementById('emp-name').value = '';
-        document.getElementById('select-dep').value = '';
-        document.getElementById('select-pos').value = '';
-    }
-
-    // === МАССОВЫЙ НАЙМ ===
-    function hireMany() {
-        // Выбираем случайный отдел и должность
-        const randomDep = departments[Math.floor(Math.random() * departments.length)];
-        const randomPos = positions[Math.floor(Math.random() * positions.length)];
-        
-        let addedNames = [];
-        
-        for (let i = 0; i < 3; i++) {
-            if (nameIndex >= firstNames.length) nameIndex = 0;
-            
-            const newEmp = {
-                id: empIdCounter++,
-                name: firstNames[nameIndex++],
-                depId: randomDep.id,
-                posId: randomPos.id
-            };
-            employees.push(newEmp);
-            addedNames.push(newEmp.name);
+        // Проверка 2: Правильно ли введено условие?
+        // Ожидаем, что пользователь введет "IT-отдел" в кавычках
+        if (cond !== '"IT-отдел"') {
+            resArea.classList.add('error');
+            resTitle.innerText = "❌ Ошибка в условии отбора";
+            resError.innerText = "Для фильтрации текста обязательно используйте двойные кавычки. Введите: \"IT-отдел\"";
+            cellCond.classList.add('highlight-cell');
+            return;
         }
 
-        renderTables();
-        
-        showExplanation(`Вы наняли сразу <b>3-х сотрудников</b> (${addedNames.join(', ')}) в отдел <b>${randomDep.name}</b>.<br><br>
-        Посмотрите на таблицу «Сотрудники». Теперь у вас есть несколько человек с одинаковым <span class='highlight-code'>id_Отдела = ${randomDep.id}</span>.<br>
-        Это наглядный пример связи <b>1:∞ (Один ко многим)</b>: в таблице «Отделы» запись всего <b>одна</b>, а в таблице «Сотрудники» на неё ссылается <b>много</b> записей.`);
+        // Если всё верно - генерируем результат
+        resArea.classList.add('success');
+        resTitle.innerText = "✅ Запрос выполнен успешно!";
+
+        // Имитация SQL JOIN
+        let resultHtml = '<table class="res-table"><tr>';
+        if (f1) resultHtml += `<th>${f1.split('.')[1]}</th>`;
+        if (f2) resultHtml += `<th>${f2.split('.')[1]}</th>`;
+        resultHtml += '</tr>';
+
+        // Фильтруем: нам нужны только те сотрудники, чей отдел = "IT-отдел"
+        employees.forEach(emp => {
+            const dep = departments.find(d => d.id === emp.depId);
+            if (dep.name === "IT-отдел") { // Применяем условие фильтрации
+                resultHtml += '<tr>';
+                if (f1 === 'Сотрудники.Фамилия') resultHtml += `<td>${emp.name}</td>`;
+                if (f1 === 'Отделы.Название') resultHtml += `<td>${dep.name}</td>`;
+                
+                if (f2 === 'Сотрудники.Фамилия') resultHtml += `<td>${emp.name}</td>`;
+                if (f2 === 'Отделы.Название') resultHtml += `<td>${dep.name}</td>`;
+                resultHtml += '</tr>';
+            }
+        });
+        resultHtml += '</table>';
+
+        resContent.innerHTML = resultHtml;
+        resError.innerText = "Обратите внимание: Access сам связал таблицы по полю id_Отдела и подставил название отдела.";
     }
 
-    function showAlert(msg) {
-        const alertBox = document.getElementById('alert-box');
-        alertBox.innerText = msg;
-        alertBox.style.display = 'block';
-        document.getElementById('explanation').style.display = 'none';
+    function resetGame() {
+        document.getElementById('qbe-f1').value = '';
+        document.getElementById('qbe-f2').value = '';
+        document.getElementById('qbe-cond').value = '';
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('cell-cond').classList.remove('highlight-cell');
     }
-
-    // === СБРОС ===
-    function resetData() {
-        if(confirm("Вы уверены, что хотите сбросить базу данных к исходному состоянию?")) {
-            initData();
-        }
-    }
-
-    // Запуск
-    initData();
 </script>
 
 </body>
